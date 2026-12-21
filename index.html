@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco-Quest: ผจญภัยพิทักษ์ระบบนิเวศ (ฉบับอัปเกรดครบทุกโหมด)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Prompt', sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0f291e;
+      color: #1e293b;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes bounceSoft {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+    @keyframes attackRight {
+      0% { transform: translateX(0) scale(1); }
+      40% { transform: translateX(55px) scale(1.12) rotate(5deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-4deg); filter: brightness(1.35); }
+      40% { transform: translateX(10px) rotate(4deg); }
+      60% { transform: translateX(-8px) rotate(-2deg); }
+      80% { transform: translateX(8px) rotate(2deg); }
+    }
+    @keyframes beamShoot {
+      0% { transform: translateX(-20px) scale(0.5); opacity: 0; }
+      20% { opacity: 1; }
+      80% { transform: translateX(140px) scale(1.2); opacity: 1; }
+      100% { transform: translateX(180px) scale(1.5); opacity: 0; }
+    }
+    @keyframes popFloat {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      25% { transform: translateY(-15px) scale(1.15); opacity: 1; }
+      100% { transform: translateY(-55px) scale(1); opacity: 0; }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
+      50% { box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); }
+    }
+    @keyframes fadeInScale {
+      0% { opacity: 0; transform: scale(0.94); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes firePulse {
+      0%, 100% { transform: scale(1); text-shadow: 0 0 8px #f59e0b; }
+      50% { transform: scale(1.08); text-shadow: 0 0 18px #ef4444; }
+    }
+
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
+    .animate-bounce-soft { animation: bounceSoft 2.2s ease-in-out infinite; }
+    .animate-attack { animation: attackRight 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .animate-hit { animation: hitShake 0.45s ease-in-out; }
+    .animate-beam { animation: beamShoot 0.55s ease-out forwards; }
+    .animate-pop-float { animation: popFloat 1s ease-out forwards; }
+    .animate-pulse-glow { animation: pulseGlow 2s infinite; }
+    .animate-fade-in { animation: fadeInScale 0.25s ease-out forwards; }
+    .animate-fire { animation: firePulse 0.8s ease-in-out infinite; }
+
+    /* 3D Game Buttons */
+    .btn-3d {
+      transition: all 0.14s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.24), 0 6px 14px rgba(0, 0, 0, 0.14);
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.24), 0 10px 18px rgba(0, 0, 0, 0.2);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.24), 0 3px 6px rgba(0, 0, 0, 0.14);
+    }
+    .btn-3d:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.6); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.9); }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Main App Root -->
+  <div id="app" class="w-full min-h-screen flex flex-col relative overflow-x-hidden"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/75 backdrop-blur-sm"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. WEB AUDIO API SOUND ENGINE
+     *************************************************************************/
+    const SoundEngine = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function getCtx() {
+        if (!ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) ctx = new AudioContext();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function playTone(freq, type, duration, delay = 0, vol = 0.14) {
+        if (muted) return;
+        const c = getCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        gain.gain.setValueAtTime(vol, c.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + duration);
+      }
+
+      return {
+        toggleMute() { muted = !muted; return muted; },
+        isMuted() { return muted; },
+        click() {
+          playTone(540, 'sine', 0.06, 0, 0.1);
+          playTone(760, 'triangle', 0.05, 0.025, 0.07);
+        },
+        correct() {
+          playTone(523.25, 'triangle', 0.12, 0, 0.15);
+          playTone(659.25, 'triangle', 0.12, 0.08, 0.15);
+          playTone(783.99, 'triangle', 0.22, 0.16, 0.16);
+          playTone(1046.5, 'sine', 0.26, 0.24, 0.14);
+        },
+        combo(level = 1) {
+          const base = 600 + Math.min(level, 6) * 80;
+          playTone(base, 'triangle', 0.1, 0, 0.15);
+          playTone(base * 1.25, 'triangle', 0.12, 0.07, 0.16);
+          playTone(base * 1.5, 'sine', 0.22, 0.14, 0.18);
+        },
+        wrong() {
+          playTone(230, 'sawtooth', 0.15, 0, 0.11);
+          playTone(165, 'sawtooth', 0.25, 0.12, 0.11);
+        },
+        tick(urgent = false) {
+          playTone(urgent ? 980 : 680, 'square', 0.04, 0, urgent ? 0.12 : 0.06);
+        },
+        bell() {
+          playTone(880, 'sine', 0.45, 0, 0.2);
+          playTone(1320, 'sine', 0.45, 0.05, 0.14);
+          playTone(1760, 'triangle', 0.35, 0.1, 0.1);
+        },
+        hint() {
+          playTone(880, 'sine', 0.09, 0, 0.12);
+          playTone(1174, 'sine', 0.16, 0.07, 0.12);
+        },
+        stageClear() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const delays = [0, 0.09, 0.18, 0.27, 0.4, 0.52];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.24, delays[i], 0.16));
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.34, i * 0.09, 0.17));
+        }
+      };
+    })();
+
+    /*************************************************************************
+     * 2. COMPLETE DATASET: 5 CATEGORIES, 30 CARDS, 8 IMPACT QUESTIONS
+     *************************************************************************/
+    const CATEGORIES = {
+      mutualism: {
+        id: 'mutualism',
+        keyNum: '1',
+        name: 'ได้ประโยชน์ร่วมกัน',
+        en: 'Mutualism',
+        symbol: '+ / +',
+        emoji: '🤝',
+        desc: 'สิ่งมีชีวิตทั้งสองฝ่าย ต่างได้รับประโยชน์ร่วมกัน ไม่มีฝ่ายใดเสียประโยชน์',
+        bg: 'bg-emerald-500 hover:bg-emerald-600',
+        lightBg: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        badge: 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      },
+      commensalism: {
+        id: 'commensalism',
+        keyNum: '2',
+        name: 'อิงอาศัย',
+        en: 'Commensalism',
+        symbol: '+ / 0',
+        emoji: '🌿',
+        desc: 'สิ่งมีชีวิตฝ่ายหนึ่งได้รับประโยชน์ อีกฝ่ายไม่เกิดประโยชน์และไม่เสียประโยชน์',
+        bg: 'bg-sky-500 hover:bg-sky-600',
+        lightBg: 'bg-sky-50 border-sky-300 text-sky-900',
+        badge: 'bg-sky-100 text-sky-800 border-sky-300'
+      },
+      parasitism: {
+        id: 'parasitism',
+        keyNum: '3',
+        name: 'ปรสิต',
+        en: 'Parasitism',
+        symbol: '+ / -',
+        emoji: '🦟',
+        desc: 'สิ่งมีชีวิตฝ่ายหนึ่งได้รับประโยชน์ (ปรสิต) อีกฝ่ายได้รับอันตรายหรือเสียประโยชน์ (ผู้ถูกอาศัย)',
+        bg: 'bg-purple-500 hover:bg-purple-600',
+        lightBg: 'bg-purple-50 border-purple-300 text-purple-900',
+        badge: 'bg-purple-100 text-purple-800 border-purple-300'
+      },
+      predation: {
+        id: 'predation',
+        keyNum: '4',
+        name: 'ผู้ล่า-เหยื่อ',
+        en: 'Predation',
+        symbol: '+ / -',
+        emoji: '🦁',
+        desc: 'ผู้ล่าจับเหยื่อเป็นอาหาร เป็นกลไกสำคัญในการควบคุมประชากรและรักษาสมดุลของระบบนิเวศ',
+        bg: 'bg-rose-500 hover:bg-rose-600',
+        lightBg: 'bg-rose-50 border-rose-300 text-rose-900',
+        badge: 'bg-rose-100 text-rose-800 border-rose-300'
+      },
+      competition: {
+        id: 'competition',
+        keyNum: '5',
+        name: 'การแข่งขัน',
+        en: 'Competition',
+        symbol: '- / -',
+        emoji: '⚔️',
+        desc: 'สิ่งมีชีวิตแข่งขันกันเพื่ออาหาร น้ำ แสงแดด ที่อยู่อาศัย หรือคู่ผสมพันธุ์ ต่างฝ่ายต่างเสียพลังงาน',
+        bg: 'bg-amber-500 hover:bg-amber-600',
+        lightBg: 'bg-amber-50 border-amber-300 text-amber-900',
+        badge: 'bg-amber-100 text-amber-800 border-amber-300'
+      }
+    };
+
+    const CATEGORY_LIST = Object.values(CATEGORIES);
+
+    // Exact 30 Cards with Party 1 & Party 2 effects for Reason Lab
+    const ALL_CARDS = [
+      // Mutualism (+/+) 1-6
+      { id: 1, stageId: 1, title: 'ผึ้งกำลังเก็บน้ำหวานจากดอกทานตะวัน', emoji: '🐝🌻', category: 'mutualism', reason: 'ผึ้งได้น้ำหวาน ดอกไม้ได้รับการผสมเกสร', p1: 'ผึ้ง', e1: '+', p2: 'ดอกทานตะวัน', e2: '+' },
+      { id: 2, stageId: 1, title: 'นกเอี้ยงเกาะหลังควายกำลังกินเห็บ', emoji: '🐦🐃', category: 'mutualism', reason: 'นกเอี้ยงกินเห็บ ควายลดปรสิต', p1: 'นกเอี้ยง', e1: '+', p2: 'ควาย', e2: '+' },
+      { id: 3, stageId: 4, title: 'ปูเสฉวนอาศัยดอกไม้ทะเลบนเปลือก', emoji: '🦀🪸', category: 'mutualism', reason: 'ปูเสฉวนได้การป้องกัน ดอกไม้ทะเลได้อาหารและการเคลื่อนที่', p1: 'ปูเสฉวน', e1: '+', p2: 'ดอกไม้ทะเล', e2: '+' },
+      { id: 4, stageId: 2, title: 'มดอาศัยบนต้นอะคาเซีย', emoji: '🐜🌳', category: 'mutualism', reason: 'มดได้อาหาร ต้นอะคาเซียได้รับการป้องกันจากศัตรูพืช', p1: 'มด', e1: '+', p2: 'ต้นอะคาเซีย', e2: '+' },
+      { id: 5, stageId: 4, title: 'ปลาการ์ตูนอยู่ในดอกไม้ทะเล', emoji: '🐠🪸', category: 'mutualism', reason: 'ปลาการ์ตูนได้ที่หลบภัย ดอกไม้ทะเลได้เศษอาหารและการทำความสะอาด', p1: 'ปลาการ์ตูน', e1: '+', p2: 'ดอกไม้ทะเล', e2: '+' },
+      { id: 6, stageId: 1, title: 'ผีเสื้อดูดน้ำหวานจากดอกไม้', emoji: '🦋🌸', category: 'mutualism', reason: 'ผีเสื้อได้น้ำหวาน ดอกไม้ได้รับการผสมเกสร', p1: 'ผีเสื้อ', e1: '+', p2: 'ดอกไม้', e2: '+' },
+
+      // Commensalism (+/0) 7-12
+      { id: 7, stageId: 2, title: 'กล้วยไม้เกาะต้นไม้ใหญ่', emoji: '🌺🌲', category: 'commensalism', reason: 'กล้วยไม้ได้ที่เกาะ ต้นไม้ไม่เสียหรือได้ประโยชน์', p1: 'กล้วยไม้', e1: '+', p2: 'ต้นไม้ใหญ่', e2: '0' },
+      { id: 8, stageId: 4, title: 'ปลาเหาฉลามเกาะฉลาม', emoji: '🦈🐟', category: 'commensalism', reason: 'ปลาเหาฉลามได้เศษอาหาร ฉลามแทบไม่เกิดผลกระทบ', p1: 'ปลาเหาฉลาม', e1: '+', p2: 'ฉลาม', e2: '0' },
+      { id: 9, stageId: 2, title: 'เฟิร์นเกาะต้นมะพร้าว', emoji: '🌿🥥', category: 'commensalism', reason: 'เฟิร์นได้ที่อาศัย ต้นมะพร้าวไม่เสียหรือได้ประโยชน์', p1: 'เฟิร์น', e1: '+', p2: 'ต้นมะพร้าว', e2: '0' },
+      { id: 10, stageId: 2, title: 'นกทำรังบนต้นไม้', emoji: '🪺🌳', category: 'commensalism', reason: 'นกได้ที่ทำรัง ต้นไม้ไม่เสียหรือได้ประโยชน์', p1: 'นก', e1: '+', p2: 'ต้นไม้', e2: '0' },
+      { id: 11, stageId: 5, title: 'นกฮูกอาศัยโพรงต้นไม้', emoji: '🦉🪵', category: 'commensalism', reason: 'นกฮูกได้ที่อยู่อาศัยในโพรงไม้ ต้นไม้ไม่เสียหรือได้ประโยชน์', p1: 'นกฮูก', e1: '+', p2: 'ต้นไม้', e2: '0' },
+      { id: 12, stageId: 4, title: 'มอสเกาะโขดหิน', emoji: '🪨🌿', category: 'commensalism', reason: 'มอสได้ที่เกาะ โขดหินไม่เกิดผลกระทบ', p1: 'มอส', e1: '+', p2: 'โขดหิน', e2: '0' },
+
+      // Parasitism (+/-) 13-18
+      { id: 13, stageId: 3, title: 'สุนัขมีเห็บเกาะ', emoji: '🐕🪲', category: 'parasitism', reason: 'เห็บดูดเลือดสุนัข สุนัขเสียเลือดและอาจเกิดโรค', p1: 'เห็บ', e1: '+', p2: 'สุนัข', e2: '-' },
+      { id: 14, stageId: 3, title: 'เด็กมีพยาธิในลำไส้', emoji: '🧒🪱', category: 'parasitism', reason: 'พยาธิได้อาหาร เด็กสูญเสียสารอาหารและเจ็บป่วย', p1: 'พยาธิ', e1: '+', p2: 'เด็ก', e2: '-' },
+      { id: 15, stageId: 3, title: 'วัวมีเห็บจำนวนมาก', emoji: '🐄🪲', category: 'parasitism', reason: 'เห็บดูดเลือดวัว ทำให้วัวอ่อนแอ', p1: 'เห็บ', e1: '+', p2: 'วัว', e2: '-' },
+      { id: 16, stageId: 2, title: 'ต้นไม้มีต้นกาฝากเกาะ', emoji: '🌱🪵', category: 'parasitism', reason: 'กาฝากดูดน้ำและอาหารจากต้นไม้', p1: 'ต้นกาฝาก', e1: '+', p2: 'ต้นไม้', e2: '-' },
+      { id: 17, stageId: 3, title: 'ยุงกำลังดูดเลือดคน', emoji: '🦟🧑', category: 'parasitism', reason: 'ยุงดูดเลือดคนและอาจนำโรค', p1: 'ยุง', e1: '+', p2: 'คน', e2: '-' },
+      { id: 18, stageId: 3, title: 'แมวมีหมัดเกาะ', emoji: '🐈🦟', category: 'parasitism', reason: 'หมัดดูดเลือดแมว ทำให้คันและอาจติดเชื้อ', p1: 'หมัด', e1: '+', p2: 'แมว', e2: '-' },
+
+      // Predation (+/-) 19-24
+      { id: 19, stageId: 4, title: 'งูกำลังกินกบ', emoji: '🐍🐸', category: 'predation', reason: 'งูกินกบเป็นอาหาร', p1: 'งู', e1: '+', p2: 'กบ', e2: '-' },
+      { id: 20, stageId: 5, title: 'เหยี่ยวจับหนู', emoji: '🦅🐁', category: 'predation', reason: 'เหยี่ยวจับหนูเป็นอาหาร', p1: 'เหยี่ยว', e1: '+', p2: 'หนู', e2: '-' },
+      { id: 21, stageId: 5, title: 'สิงโตล่าม้าลาย', emoji: '🦁🦓', category: 'predation', reason: 'สิงโตล่าม้าลายเป็นอาหาร', p1: 'สิงโต', e1: '+', p2: 'ม้าลาย', e2: '-' },
+      { id: 22, stageId: 3, title: 'กบกินแมลง', emoji: '🐸🪰', category: 'predation', reason: 'กบกินแมลงเป็นอาหาร', p1: 'กบ', e1: '+', p2: 'แมลง', e2: '-' },
+      { id: 23, stageId: 4, title: 'แมงมุมจับแมลงวัน', emoji: '🕷️🪰', category: 'predation', reason: 'แมงมุมจับแมลงวันเป็นอาหาร', p1: 'แมงมุม', e1: '+', p2: 'แมลงวัน', e2: '-' },
+      { id: 24, stageId: 5, title: 'นกฮูกจับหนู', emoji: '🦉🐁', category: 'predation', reason: 'นกฮูกจับหนูเป็นอาหาร', p1: 'นกฮูก', e1: '+', p2: 'หนู', e2: '-' },
+
+      // Competition (-/-) 25-30
+      { id: 25, stageId: 2, title: 'ต้นไม้หลายต้นเบียดกันรับแสง', emoji: '🌲☀️', category: 'competition', reason: 'ต้นไม้หลายต้นแข่งขันกันเพื่อรับแสงแดด น้ำ และธาตุอาหาร', p1: 'ต้นไม้กลุ่มที่ 1', e1: '-', p2: 'ต้นไม้กลุ่มที่ 2', e2: '-' },
+      { id: 26, stageId: 1, title: 'ต้นข้าวขึ้นหนาแน่น', emoji: '🌾🌾', category: 'competition', reason: 'ต้นข้าวแข่งขันกันเพื่อแสง น้ำ และธาตุอาหาร', p1: 'ต้นข้าวต้นหนึ่ง', e1: '-', p2: 'ต้นข้าวข้างเคียง', e2: '-' },
+      { id: 27, stageId: 5, title: 'สิงโตกับไฮยีนาแย่งซากสัตว์', emoji: '🦁🐺', category: 'competition', reason: 'สิงโตและไฮยีนาแข่งขันแย่งซากสัตว์เป็นอาหาร', p1: 'สิงโต', e1: '-', p2: 'ไฮยีนา', e2: '-' },
+      { id: 28, stageId: 1, title: 'แพะหลายตัวแย่งกินหญ้า', emoji: '🐐🌿', category: 'competition', reason: 'แพะหลายตัวแข่งขันกันกินหญ้า', p1: 'แพะตัวที่ 1', e1: '-', p2: 'แพะตัวอื่น', e2: '-' },
+      { id: 29, stageId: 5, title: 'นกสองตัวแย่งรัง', emoji: '🐦🪺', category: 'competition', reason: 'นกสองตัวแข่งขันกันเพื่อแย่งรังและพื้นที่อยู่อาศัย', p1: 'นกตัวที่ 1', e1: '-', p2: 'นกตัวที่ 2', e2: '-' },
+      { id: 30, stageId: 1, title: 'ผึ้งและผีเสื้อบินหาอาหารจากดอกไม้ต้นเดียวกัน', emoji: '🐝🦋', category: 'competition', reason: 'ผึ้งและผีเสื้อแข่งขันกันใช้น้ำหวานจากดอกไม้ต้นเดียวกัน', p1: 'ผึ้ง', e1: '-', p2: 'ผีเสื้อ', e2: '-' }
+    ];
+
+    // 8 Ecosystem Impact Questions (for Boss Stage & Classroom Round 3)
+    const IMPACT_QUESTIONS = [
+      {
+        id: 101, emoji: '🐝🦋❌',
+        title: 'หาก "ผึ้งและผีเสื้อ" หายไปจากระบบนิเวศทั้งหมด จะเกิดผลอย่างไร?',
+        options: [
+          'ดอกไม้และพืชผลขาดผู้ช่วยผสมเกสร ทำให้ขยายพันธุ์ลดลงมาก',
+          'ดอกไม้จะเติบโตเร็วขึ้นและมีน้ำหวานมากขึ้นตลอดทั้งปี',
+          'สิงโตและม้าลายในป่าจะเพิ่มจำนวนขึ้นอย่างรวดเร็ว',
+          'ไม่มีผลกระทบใดๆ เพราะพืชดอกไม่ต้องพึ่งพาแมลง'
+        ],
+        correctIndex: 0,
+        reason: 'ผึ้งและผีเสื้อช่วยผสมเกสรแบบได้ประโยชน์ร่วมกัน หากหายไปพืชดอกจะขาดผู้ช่วยผสมเกสร ทำให้การขยายพันธุ์ลดลงมาก'
+      },
+      {
+        id: 102, emoji: '🦅🦉❌',
+        title: 'หาก "เหยี่ยวและนกฮูก" หายไปจากทุ่งนา จะเกิดผลอย่างไร?',
+        options: [
+          'ต้นข้าวในทุ่งนาจะเติบโตสูงขึ้นเป็นสองเท่าทันที',
+          'ประชากรหนูเพิ่มขึ้นอย่างรวดเร็ว ทำลายพืชผลทางการเกษตร',
+          'จำนวนหนูจะลดลงตามไปด้วยจนสูญพันธุ์',
+          'ปลาในคลองจะไม่สามารถว่ายน้ำได้'
+        ],
+        correctIndex: 1,
+        reason: 'เหยี่ยวและนกฮูกเป็นผู้ล่าที่ช่วยควบคุมประชากรหนู หากหายไปหนูจะเพิ่มจำนวนอย่างรวดเร็วและทำลายพืชผลทางการเกษตร'
+      },
+      {
+        id: 103, emoji: '🦁🌾❌',
+        title: 'หาก "สิงโต" ซึ่งเป็นผู้ล่าหายไปจากทุ่งหญ้าสะวันนา จะเกิดผลอย่างไร?',
+        options: [
+          'สัตว์กินพืชอย่างม้าลายเพิ่มจำนวนมากเกินไป จนหญ้าและพืชเสื่อมโทรม',
+          'ทุ่งหญ้าสะวันนาจะกลายเป็นป่าดงดิบในวันเดียว',
+          'ม้าลายจะหายไปพร้อมกับสิงโตทันที',
+          'ไฮยีนาจะเปลี่ยนมากินหญ้าเป็นอาหารหลัก'
+        ],
+        correctIndex: 0,
+        reason: 'สิงโตช่วยควบคุมประชากรสัตว์กินพืช หากหายไปม้าลายและสัตว์กินพืชจะเพิ่มจำนวนมากเกินไปจนกินหญ้าหมดและเสื่อมโทรม'
+      },
+      {
+        id: 104, emoji: '🐸🐍❌',
+        title: 'หาก "กบ" หายไปจากบึงน้ำ จะเกิดผลอย่างไร?',
+        options: [
+          'น้ำในบึงจะกลายเป็นน้ำเค็มทั้งหมด',
+          'แมลงเพิ่มจำนวนมากขึ้น และงูซึ่งกินกบเป็นอาหารจะขาดแคลนอาหาร',
+          'งูจะเปลี่ยนมากินต้นไม้และหญ้าแทน',
+          'แมลงจะหายไปจากบึงน้ำพร้อมกับกบ'
+        ],
+        correctIndex: 1,
+        reason: 'กบเป็นผู้ล่าแมลงและเป็นเหยื่อของงู หากกบหายไปแมลงจะเพิ่มขึ้นมาก ส่วนงูก็จะขาดแคลนอาหาร'
+      },
+      {
+        id: 105, emoji: '🐦🐃❌',
+        title: 'หาก "นกเอี้ยง" หายไปจากทุ่งเลี้ยงควาย จะเกิดผลอย่างไร?',
+        options: [
+          'ควายจะตัวใหญ่ขึ้นและแข็งแรงกว่าเดิม',
+          'เห็บและปรสิตบนตัวควายจะเพิ่มจำนวนมากขึ้น ทำให้ควายอ่อนแอ',
+          'หญ้าในทุ่งจะเหี่ยวเฉาตายทั้งหมด',
+          'ควายจะสามารถบินได้เหมือนนกเอี้ยง'
+        ],
+        correctIndex: 1,
+        reason: 'นกเอี้ยงช่วยกินเห็บบนหลังควายแบบได้ประโยชน์ร่วมกัน หากหายไปเห็บและปรสิตบนตัวควายจะเพิ่มขึ้นจนควายอ่อนแอ'
+      },
+      {
+        id: 106, emoji: '🪸🐠❌',
+        title: 'หาก "ดอกไม้ทะเล" หายไปจากแนวปะการัง จะเกิดผลอย่างไร?',
+        options: [
+          'ปลาฉลามจะว่ายน้ำช้าลง',
+          'ปลาการ์ตูนและปูเสฉวนขาดที่หลบภัยและเกราะป้องกันจากผู้ล่า',
+          'น้ำทะเลจะกลายเป็นน้ำจืดทั้งหมด',
+          'ปลาการ์ตูนจะกลายเป็นผู้ล่าฉลามแทน'
+        ],
+        correctIndex: 1,
+        reason: 'ดอกไม้ทะเลเป็นที่หลบภัยและเกราะป้องกันให้ปลาการ์ตูนและปูเสฉวน หากหายไปสัตว์ทั้งสองจะเสี่ยงต่อผู้ล่ามากขึ้น'
+      },
+      {
+        id: 107, emoji: '🌱🌳⚠️',
+        title: 'หาก "ต้นกาฝาก" ขยายพันธุ์มากเกินไปบนต้นไม้ใหญ่ จะเกิดผลอย่างไร?',
+        options: [
+          'ต้นไม้ใหญ่จะออกดอกออกผลมากขึ้นหลายเท่า',
+          'ต้นไม้ใหญ่สูญเสียน้ำและธาตุอาหารจนอ่อนแอและอาจยืนต้นตาย',
+          'ต้นกาฝากจะช่วยสังเคราะห์แสงส่งอาหารให้ต้นไม้ใหญ่',
+          'ไม่มีผลกระทบเพราะต้นกาฝากเป็นแบบอิงอาศัย'
+        ],
+        correctIndex: 1,
+        reason: 'ต้นกาฝากเป็นปรสิตที่แย่งดูดน้ำและธาตุอาหารจากต้นไม้ หากมีมากเกินไปต้นไม้ใหญ่จะอ่อนแอและอาจยืนต้นตายได้'
+      },
+      {
+        id: 108, emoji: '🐜🌳❌',
+        title: 'หาก "มดที่อาศัยบนต้นอะคาเซีย" หายไป จะเกิดผลอย่างไร?',
+        options: [
+          'ต้นอะคาเซียขาดผู้ช่วยป้องกันศัตรูพืช ทำให้ถูกแมลงหรือสัตว์อื่นกัดกินง่ายขึ้น',
+          'ต้นอะคาเซียจะเปลี่ยนไปอาศัยอยู่ในน้ำแทน',
+          'ต้นอะคาเซียจะโตเร็วขึ้นเพราะไม่มีมดมาไต่',
+          'ศัตรูพืชจะหายไปจากป่าทั้งหมด'
+        ],
+        correctIndex: 0,
+        reason: 'มดช่วยปกป้องต้นอะคาเซียจากศัตรูพืชแลกกับอาหาร หากมดหายไปต้นอะคาเซียจะถูกแมลงหรือสัตว์อื่นกัดกินได้ง่ายขึ้น'
+      }
+    ];
+
+    const STAGES = [
+      { id: 1, name: 'ทุ่งดอกไม้และฟาร์มเขียวขจี', shortName: 'ด่าน 1: ทุ่งดอกไม้', icon: '🌻', theme: 'meadow', mapPos: { x: 16, y: 74 }, isBoss: false, questions: ALL_CARDS.filter(c => c.stageId === 1) },
+      { id: 2, name: 'ป่าดงดิบและเรือนยอดไม้', shortName: 'ด่าน 2: ป่าดงดิบ', icon: '🌴', theme: 'jungle', mapPos: { x: 34, y: 42 }, isBoss: false, questions: ALL_CARDS.filter(c => c.stageId === 2) },
+      { id: 3, name: 'หมู่บ้านและลำธารลึกลับ', shortName: 'ด่าน 3: หมู่บ้านริมธาร', icon: '🏡', theme: 'village', mapPos: { x: 52, y: 72 }, isBoss: false, questions: ALL_CARDS.filter(c => c.stageId === 3) },
+      { id: 4, name: 'ชายฝั่งหินและมหาสมุทรสีคราม', shortName: 'ด่าน 4: มหาสมุทร', icon: '🌊', theme: 'ocean', mapPos: { x: 68, y: 38 }, isBoss: false, questions: ALL_CARDS.filter(c => c.stageId === 4) },
+      { id: 5, name: 'ทุ่งสะวันนาและหอคอยยามราตรี', shortName: 'ด่าน 5: ทุ่งสะวันนา', icon: '🦁', theme: 'savanna', mapPos: { x: 82, y: 68 }, isBoss: false, questions: ALL_CARDS.filter(c => c.stageId === 5) },
+      { id: 6, name: 'ปราสาทราชาความปั่นป่วน (ด่านบอส)', shortName: 'ด่านบอส: พิทักษ์สมดุล', icon: '👑', theme: 'boss', mapPos: { x: 88, y: 24 }, isBoss: true, questions: IMPACT_QUESTIONS.slice(0, 5) }
+    ];
+
+    const DEFAULT_TEAMS = [
+      { name: 'ทีมเสือดาว', icon: '🐆', color: 'from-amber-500 to-orange-600', ring: 'ring-amber-400' },
+      { name: 'ทีมผึ้งน้อย', icon: '🐝', color: 'from-yellow-400 to-amber-500', ring: 'ring-yellow-300' },
+      { name: 'ทีมฉลามวาฬ', icon: '🦈', color: 'from-sky-500 to-blue-600', ring: 'ring-sky-400' },
+      { name: 'ทีมเหยี่ยวทอง', icon: '🦅', color: 'from-rose-500 to-red-600', ring: 'ring-rose-400' },
+      { name: 'ทีมนกฮูก', icon: '🦉', color: 'from-purple-500 to-indigo-600', ring: 'ring-purple-400' },
+      { name: 'ทีมปลาการ์ตูน', icon: '🐠', color: 'from-emerald-500 to-teal-600', ring: 'ring-emerald-400' }
+    ];
+
+    /*************************************************************************
+     * 3. GLOBAL STATE & PERSISTENCE
+     *************************************************************************/
+    const STORAGE_KEY = 'eco_quest_ultimate_v2';
+    let activeTimers = [];
+
+    function clearAllTimers() {
+      activeTimers.forEach(t => clearInterval(t));
+      activeTimers = [];
+    }
+
+    let state = {
+      screen: 'title', // 'title' | 'map' | 'battle' | 'victory' | 'teamSetup' | 'teamPlay' | 'teamResult' | 'reasonSetup' | 'reasonPlay' | 'reasonResult' | 'speedSetup' | 'speedPlay' | 'speedResult'
+      // Persistent Adventure & Stats
+      unlockedStage: 1,
+      stageStars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+      unlockedCards: [],
+      totalScore: 0,
+      speedHighScore: 0,
+
+      // Adventure Battle
+      activeStageId: 1,
+      qIndex: 0,
+      hp: 3, maxHp: 3,
+      combo: 0,
+      hintsLeft: 2,
+      stageScore: 0,
+      eliminatedChoices: [],
+      answered: false,
+      lastResult: null,
+      bossHp: 5, bossMaxHp: 5,
+
+      // Classroom Team Mode
+      teamConfig: {
+        count: 4,
+        teams: DEFAULT_TEAMS.map((t, i) => ({ ...t, id: i, score: 0 })),
+        roundMode: 'full', // 'r1' | 'r2' | 'r3' | 'r4' | 'full'
+        turnMode: 'buzzer', // 'auto' | 'buzzer'
+        questionsPerRound: 6
+      },
+      teamGame: {
+        queue: [],
+        index: 0,
+        activeTeamIdx: 0,
+        selectedTeamIdx: null,
+        timer: 10,
+        timerRunning: false,
+        answered: false,
+        revealed: false,
+        lastMsg: ''
+      },
+
+      // Reason Lab Mini-game
+      reasonGame: {
+        totalCount: 10, // 10 or 30
+        modeFilter: 'mixed', // 'mixed' | 'typeA' | 'typeB'
+        queue: [],
+        index: 0,
+        score: 0,
+        correctCount: 0,
+        selectedP1: null,
+        selectedP2: null,
+        selectedReasonIdx: null,
+        answered: false,
+        lastCorrect: false
+      },
+
+      // 3-Minute Speed Run
+      speedGame: {
+        timeLeft: 180,
+        deck: [],
+        deckIdx: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        combo: 0,
+        maxCombo: 0,
+        wrongFeedback: null // { card, timeoutId }
+      }
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          state.unlockedStage = s.unlockedStage || 1;
+          state.stageStars = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, ...(s.stageStars || {}) };
+          state.unlockedCards = Array.isArray(s.unlockedCards) ? s.unlockedCards : [];
+          state.totalScore = s.totalScore || 0;
+          state.speedHighScore = s.speedHighScore || 0;
+        }
+      } catch (e) {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          unlockedStage: state.unlockedStage,
+          stageStars: state.stageStars,
+          unlockedCards: state.unlockedCards,
+          totalScore: state.totalScore,
+          speedHighScore: state.speedHighScore
+        }));
+      } catch (e) {}
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function goScreen(name) {
+      clearAllTimers();
+      SoundEngine.click();
+      state.screen = name;
+      if (name === 'victory' || name === 'teamResult') SoundEngine.victory();
+      render();
+    }
+
+    function toggleSound() {
+      SoundEngine.toggleMute();
+      render();
+    }
+
+    /*************************************************************************
+     * 4. SVG CHARACTERS & VISUAL HELPERS
+     *************************************************************************/
+    function getExplorerSVG(sizeClass = 'w-24 h-24') {
+      return `
+        <svg viewBox="0 0 120 120" class="${sizeClass} drop-shadow-lg" xmlns="http://www.w3.org/2000/svg">
+          <rect x="18" y="54" width="22" height="34" rx="8" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+          <rect x="34" y="56" width="46" height="40" rx="14" fill="#10b981" stroke="#065f46" stroke-width="3"/>
+          <path d="M36 58 Q57 70 78 58 L76 66 Q57 76 38 66 Z" fill="#f59e0b"/>
+          <circle cx="57" cy="40" r="24" fill="#fde68a" stroke="#92400e" stroke-width="3"/>
+          <ellipse cx="57" cy="22" rx="34" ry="8" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+          <path d="M34 22 Q57 -2 80 22 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+          <rect x="40" y="15" width="34" height="5" rx="2" fill="#059669"/>
+          <circle cx="48" cy="39" r="3.5" fill="#1e293b"/>
+          <circle cx="67" cy="39" r="3.5" fill="#1e293b"/>
+          <circle cx="49.5" cy="37.5" r="1.2" fill="#ffffff"/>
+          <circle cx="68.5" cy="37.5" r="1.2" fill="#ffffff"/>
+          <ellipse cx="42" cy="45" rx="4" ry="2.2" fill="#fda4af" opacity="0.8"/>
+          <ellipse cx="72" cy="45" rx="4" ry="2.2" fill="#fda4af" opacity="0.8"/>
+          <path d="M51 47 Q57 53 63 47" fill="none" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="82" y1="74" x2="96" y2="62" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="101" cy="56" r="10" fill="#bae6fd" fill-opacity="0.7" stroke="#0284c7" stroke-width="3"/>
+          <ellipse cx="46" cy="100" rx="9" ry="5" fill="#78350f"/>
+          <ellipse cx="68" cy="100" rx="9" ry="5" fill="#78350f"/>
+        </svg>
+      `;
+    }
+
+    function getBossSVG(sizeClass = 'w-28 h-28') {
+      return `
+        <svg viewBox="0 0 130 130" class="${sizeClass} drop-shadow-2xl" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="65" cy="68" r="50" fill="#7e22ce" opacity="0.25"/>
+          <path d="M35 38 Q20 15 40 24 Z" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+          <path d="M95 38 Q110 15 90 24 Z" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+          <path d="M44 26 L52 10 L65 22 L78 10 L86 26 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2.5"/>
+          <path d="M25 75 Q25 32 65 32 Q105 32 105 75 Q105 110 65 110 Q25 110 25 75 Z" fill="#4c1d95" stroke="#2e1065" stroke-width="4"/>
+          <polygon points="40,56 58,64 42,68" fill="#f43f5e"/>
+          <polygon points="90,56 72,64 88,68" fill="#f43f5e"/>
+          <path d="M44 82 L52 76 L58 84 L65 76 L72 84 L78 76 L86 82" fill="none" stroke="#fde047" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    function getStageThemeClasses(theme) {
+      const themes = {
+        meadow: 'from-sky-400 via-emerald-300 to-green-600',
+        jungle: 'from-emerald-700 via-teal-600 to-green-900',
+        village: 'from-amber-300 via-sky-300 to-emerald-600',
+        ocean: 'from-cyan-400 via-blue-600 to-indigo-900',
+        savanna: 'from-orange-500 via-rose-700 to-indigo-950',
+        boss: 'from-purple-900 via-fuchsia-950 to-slate-950'
+      };
+      return themes[theme] || themes.meadow;
+    }
+
+    /*************************************************************************
+     * 5. MODALS: ECO-GUIDE (WITH TIPS), ECO-DEX, RESET, STAGE RESULT
+     *************************************************************************/
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `<div class="animate-fade-in w-full max-w-3xl max-h-[90vh] overflow-y-auto">${html}</div>`;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+
+    function closeModal() {
+      SoundEngine.click();
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    function showEcoGuideModal() {
+      SoundEngine.click();
+      const cardsHtml = CATEGORY_LIST.map(c => `
+        <div class="p-3.5 rounded-2xl border-2 ${c.lightBg} shadow-sm flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">${c.emoji}</span>
+              <div>
+                <h4 class="font-bold text-base leading-tight">${c.name}</h4>
+                <span class="text-xs opacity-75 font-medium">${c.en}</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-white/90 shadow-sm border border-black/10">[ ${c.symbol} ]</span>
+          </div>
+          <p class="text-xs sm:text-sm mt-1 leading-relaxed">${c.desc}</p>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-emerald-400">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl">📖</span>
+              <div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-emerald-900">คู่มือนักนิเวศวิทยา</h3>
+                <p class="text-xs sm:text-sm text-slate-500">ความสัมพันธ์ของสิ่งมีชีวิตทั้ง 5 หมวด พร้อมสัญลักษณ์ทางวิทยาศาสตร์</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600 text-lg">✕</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">${cardsHtml}</div>
+
+          <!-- Special Tips Boxes -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            <div class="p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200">
+              <div class="font-bold text-rose-800 text-sm mb-1">💡 เกร็ดแยก "ปรสิต" vs "ผู้ล่า-เหยื่อ"</div>
+              <p class="text-xs text-rose-900/90 leading-relaxed">
+                ทั้งคู่เป็น <strong>[ + / - ]</strong> เหมือนกัน แต่ <strong>ผู้ล่า-เหยื่อ</strong> ผู้ล่าจะจับเหยื่อกินเป็นอาหารและมักทำให้เหยื่อตายทันที (เช่น สิงโตล่าม้าลาย) ส่วน <strong>ปรสิต</strong> จะอาศัยเกาะหรืออยู่ในร่างกายเพื่อค่อยๆ ดูดสารอาหาร โดยไม่ต้องการให้ผู้ถูกอาศัยตายทันที (เช่น เห็บดูดเลือดสุนัข, ยุงดูดเลือดคน)
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200">
+              <div class="font-bold text-sky-800 text-sm mb-1">🪨 เกร็ดชวนคิด: "มอสเกาะโขดหิน"</div>
+              <p class="text-xs text-sky-900/90 leading-relaxed">
+                ในชุดบัตรภาพจัดไว้ในหมวด <strong>อิงอาศัย (+/0)</strong> เพราะมอสได้ที่ยึดเกาะและโขดหินไม่ได้รับผลกระทบ แต่ชวนสังเกตเพิ่มเติมว่า โขดหินเป็น <em>สิ่งไม่มีชีวิต</em> จึงเป็นการพึ่งพากันระหว่างสิ่งมีชีวิตกับสภาพแวดล้อมทางกายภาพด้วย!
+              </p>
+            </div>
+          </div>
+
+          <div class="text-center">
+            <button onclick="closeModal()" class="btn-3d px-8 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">เข้าใจแล้ว! ปิดคู่มือ</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function showEcoDexModal(filter = 'all') {
+      SoundEngine.click();
+      const unlockedSet = new Set(state.unlockedCards);
+      const filtered = filter === 'all' ? ALL_CARDS : ALL_CARDS.filter(c => c.category === filter);
+
+      const filterBtns = [
+        { id: 'all', label: `ทั้งหมด (ปลดล็อก ${state.unlockedCards.length}/30)` },
+        ...CATEGORY_LIST.map(c => ({ id: c.id, label: `${c.emoji} ${c.name}` }))
+      ].map(f => `
+        <button onclick="showEcoDexModal('${f.id}')"
+          class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition ${
+            filter === f.id ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }">${f.label}</button>
+      `).join('');
+
+      const gridHtml = filtered.map(card => {
+        const isUnlocked = unlockedSet.has(card.id);
+        const cat = CATEGORIES[card.category];
+        return `
+          <div class="p-3 rounded-2xl border-2 ${isUnlocked ? 'bg-white border-emerald-300 shadow-sm' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-slate-400">#${card.id} ${isUnlocked ? '⭐' : ''}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${cat.badge}">${cat.name} (${cat.symbol})</span>
+              </div>
+              <div class="text-3xl text-center my-1">${card.emoji}</div>
+              <div class="text-xs sm:text-sm font-bold text-slate-800 leading-snug mb-1">${card.title}</div>
+            </div>
+            <div class="text-[11px] text-slate-600 bg-slate-100/80 p-2 rounded-xl mt-1 leading-relaxed">
+              💡 ${card.reason}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-400">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl">📚</span>
+              <div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-amber-900">สมุดสะสมบัตรภาพ (Eco-Dex)</h3>
+                <p class="text-xs sm:text-sm text-slate-500">ครบทั้ง 30 บัตรภาพ • ปลดล็อกดาวแล้ว ${state.unlockedCards.length}/30 ใบ</p>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600 text-lg">✕</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-4">${filterBtns}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[55vh] overflow-y-auto pr-1">
+            ${gridHtml}
+          </div>
+        </div>
+      `);
+    }
+
+    function showResetConfirmModal() {
+      SoundEngine.click();
+      openModal(`
+        <div class="bg-white rounded-3xl p-6 text-center shadow-2xl border-4 border-amber-400 max-w-sm mx-auto">
+          <div class="text-4xl mb-2">⚠️</div>
+          <h3 class="text-xl font-bold text-slate-800 mb-2">รีเซ็ตความคืบหน้าทั้งหมด?</h3>
+          <p class="text-sm text-slate-600 mb-5">ดาว คะแนนโหมดผจญภัย บัตรที่ปลดล็อก และสถิติ Speed Run จะถูกรีเซ็ต</p>
+          <div class="flex gap-3 justify-center">
+            <button onclick="resetProgress()" class="btn-3d px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">ยืนยันรีเซ็ต</button>
+            <button onclick="closeModal()" class="btn-3d px-5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold">ยกเลิก</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function resetProgress() {
+      state.unlockedStage = 1;
+      state.stageStars = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+      state.unlockedCards = [];
+      state.totalScore = 0;
+      state.speedHighScore = 0;
+      saveProgress();
+      closeModal();
+      render();
+    }
+
+    /*************************************************************************
+     * 6. MODE 1: ADVENTURE MODE LOGIC
+     *************************************************************************/
+    function startStage(stageId) {
+      if (stageId > state.unlockedStage) return;
+      clearAllTimers();
+      SoundEngine.click();
+      const stage = STAGES.find(s => s.id === stageId);
+      state.activeStageId = stageId;
+      state.qIndex = 0;
+      state.hp = 3; state.maxHp = 3;
+      state.combo = 0;
+      state.hintsLeft = 2;
+      state.stageScore = 0;
+      state.eliminatedChoices = [];
+      state.answered = false;
+      state.lastResult = null;
+      state.bossHp = stage.isBoss ? stage.questions.length : 0;
+      state.bossMaxHp = stage.isBoss ? stage.questions.length : 0;
+      state.screen = 'battle';
+      render();
+    }
+
+    function useHint() {
+      if (state.hintsLeft <= 0 || state.answered) return;
+      const stage = STAGES.find(s => s.id === state.activeStageId);
+      const q = stage.questions[state.qIndex];
+      let wrongIds = stage.isBoss
+        ? [0, 1, 2, 3].filter(i => i !== q.correctIndex && !state.eliminatedChoices.includes(i))
+        : CATEGORY_LIST.map(c => c.id).filter(id => id !== q.category && !state.eliminatedChoices.includes(id));
+      if (!wrongIds.length) return;
+      SoundEngine.hint();
+      state.eliminatedChoices = [...state.eliminatedChoices, ...shuffle(wrongIds).slice(0, 2)];
+      state.hintsLeft -= 1;
+      render();
+    }
+
+    function submitAdventureAnswer(choice) {
+      if (state.answered) return;
+      const stage = STAGES.find(s => s.id === state.activeStageId);
+      const q = stage.questions[state.qIndex];
+      const isCorrect = stage.isBoss ? (choice === q.correctIndex) : (choice === q.category);
+      state.answered = true;
+      let pointsDelta = 0, unlockedNewCard = false;
+
+      if (isCorrect) {
+        SoundEngine.correct();
+        state.combo += 1;
+        pointsDelta = (stage.isBoss ? 20 : 10) + (state.combo >= 2 ? (state.combo - 1) * 2 : 0);
+        state.stageScore += pointsDelta;
+        state.totalScore += pointsDelta;
+        if (stage.isBoss) state.bossHp = Math.max(0, state.bossHp - 1);
+        if (!stage.isBoss && !state.unlockedCards.includes(q.id)) {
+          state.unlockedCards.push(q.id);
+          unlockedNewCard = true;
+        }
+        saveProgress();
+      } else {
+        SoundEngine.wrong();
+        state.combo = 0;
+        pointsDelta = -2;
+        state.stageScore = Math.max(0, state.stageScore - 2);
+        state.totalScore = Math.max(0, state.totalScore - 2);
+        state.hp = Math.max(0, state.hp - 1);
+        saveProgress();
+      }
+
+      state.lastResult = {
+        correct: isCorrect,
+        pointsDelta,
+        reason: q.reason,
+        correctLabel: stage.isBoss ? q.options[q.correctIndex] : `${CATEGORIES[q.category].name} (${CATEGORIES[q.category].symbol})`,
+        unlockedNewCard
+      };
+      render();
+
+      const heroEl = document.getElementById('hero-sprite');
+      const targetEl = document.getElementById('target-sprite');
+      const fxEl = document.getElementById('battle-fx');
+      if (isCorrect) {
+        if (heroEl) heroEl.classList.add('animate-attack');
+        if (targetEl) setTimeout(() => targetEl.classList.add('animate-hit'), 160);
+        if (fxEl) fxEl.innerHTML = `<div class="animate-beam text-3xl">✨⚡</div><div class="animate-pop-float absolute right-4 top-0 font-extrabold text-2xl text-amber-300">+${pointsDelta}</div>`;
+      } else {
+        if (heroEl) heroEl.classList.add('animate-hit');
+        if (fxEl) fxEl.innerHTML = `<div class="animate-pop-float absolute left-4 top-0 font-extrabold text-xl text-rose-400">-1 ❤️</div>`;
+      }
+    }
+
+    function nextAdventureQuestion() {
+      SoundEngine.click();
+      const stage = STAGES.find(s => s.id === state.activeStageId);
+      if (state.hp <= 0) { showStageResultModal(false); return; }
+      if (state.qIndex + 1 >= stage.questions.length) {
+        const stars = state.hp >= 3 ? 3 : (state.hp === 2 ? 2 : 1);
+        if (stars > (state.stageStars[stage.id] || 0)) state.stageStars[stage.id] = stars;
+        if (stage.id >= state.unlockedStage && stage.id < 6) state.unlockedStage = stage.id + 1;
+        saveProgress();
+        showStageResultModal(true);
+        return;
+      }
+      state.qIndex += 1;
+      state.eliminatedChoices = [];
+      state.answered = false;
+      state.lastResult = null;
+      render();
+    }
+
+    function showStageResultModal(cleared) {
+      const stage = STAGES.find(s => s.id === state.activeStageId);
+      if (cleared) {
+        SoundEngine.stageClear();
+        const stars = state.hp >= 3 ? 3 : (state.hp === 2 ? 2 : 1);
+        const starsHtml = [1, 2, 3].map(i => `<span class="text-4xl ${i <= stars ? 'text-amber-400' : 'text-slate-300'}">★</span>`).join('');
+        openModal(`
+          <div class="bg-white rounded-3xl p-6 text-center shadow-2xl border-4 border-emerald-400 max-w-md mx-auto">
+            <div class="text-5xl mb-2">🎉</div>
+            <h3 class="text-2xl font-extrabold text-emerald-800 mb-1">ผ่าน${stage.shortName}แล้ว!</h3>
+            <div class="flex justify-center gap-2 my-3">${starsHtml}</div>
+            <div class="bg-emerald-50 rounded-2xl p-4 mb-5 border border-emerald-200">
+              <div class="text-xs text-emerald-700 font-semibold">คะแนนด่านนี้</div>
+              <div class="text-3xl font-extrabold text-emerald-600">+${state.stageScore}</div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              ${state.activeStageId < 6
+                ? `<button onclick="closeModal(); startStage(${state.activeStageId + 1})" class="btn-3d px-6 py-3 rounded-2xl bg-emerald-500 text-white font-bold flex-1">ด่านถัดไป ➡️</button>`
+                : `<button onclick="closeModal(); goScreen('victory')" class="btn-3d px-6 py-3 rounded-2xl bg-amber-500 text-white font-bold flex-1">ดูสรุปชัยชนะ 🏆</button>`}
+              <button onclick="closeModal(); goScreen('map')" class="btn-3d px-5 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">กลับแผนที่</button>
+            </div>
+          </div>
+        `);
+      } else {
+        SoundEngine.wrong();
+        openModal(`
+          <div class="bg-white rounded-3xl p-6 text-center shadow-2xl border-4 border-rose-400 max-w-md mx-auto">
+            <div class="text-5xl mb-2">💔</div>
+            <h3 class="text-2xl font-extrabold text-rose-700 mb-2">พลังชีวิตหมดแล้ว!</h3>
+            <p class="text-sm text-slate-600 mb-5">เปิดคู่มือนักนิเวศทบทวนแล้วลองลุยใหม่อีกครั้งนะ</p>
+            <div class="flex gap-2.5">
+              <button onclick="closeModal(); startStage(${state.activeStageId})" class="btn-3d px-6 py-3 rounded-2xl bg-rose-500 text-white font-bold flex-1">ลองใหม่ 🔄</button>
+              <button onclick="closeModal(); goScreen('map')" class="btn-3d px-5 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">กลับแผนที่</button>
+            </div>
+          </div>
+        `);
+      }
+    }
+
+    /*************************************************************************
+     * 7. MODE 2: CLASSROOM TEAM MODE (2-6 TEAMS)
+     *************************************************************************/
+    function setTeamCount(n) {
+      SoundEngine.click();
+      state.teamConfig.count = n;
+      render();
+    }
+
+    function updateTeamName(idx, val) {
+      state.teamConfig.teams[idx].name = val || DEFAULT_TEAMS[idx].name;
+    }
+
+    function setTeamRoundMode(mode) {
+      SoundEngine.click();
+      state.teamConfig.roundMode = mode;
+      render();
+    }
+
+    function setTeamTurnMode(mode) {
+      SoundEngine.click();
+      state.teamConfig.turnMode = mode;
+      render();
+    }
+
+    function startTeamGame() {
+      clearAllTimers();
+      SoundEngine.click();
+      // Reset team scores
+      state.teamConfig.teams.forEach(t => t.score = 0);
+
+      const cards = shuffle(ALL_CARDS);
+      const impacts = shuffle(IMPACT_QUESTIONS);
+      const mode = state.teamConfig.roundMode;
+      const queue = [];
+
+      const addR1 = (cnt) => cards.slice(0, cnt).forEach(c => queue.push({ round: 1, roundTitle: 'รอบที่ 1: จำแนกความสัมพันธ์ (+5 / -2)', type: 'classify', card: c, pts: 5, penalty: -2 }));
+      const addR2 = (cnt) => cards.slice(6, 6 + cnt).forEach(c => queue.push({ round: 2, roundTitle: 'รอบที่ 2: อธิบายเหตุผล (+10)', type: 'reason', card: c, pts: 10, penalty: 0, options: buildReasonOptions(c) }));
+      const addR3 = (cnt) => impacts.slice(0, cnt).forEach(q => queue.push({ round: 3, roundTitle: 'รอบที่ 3: วิเคราะห์ผลกระทบระบบนิเวศ (+10)', type: 'impact', impact: q, pts: 10, penalty: 0 }));
+      const addR4 = (cnt) => cards.slice(12, 12 + cnt).forEach(c => queue.push({ round: 4, roundTitle: 'รอบโบนัส: ชิงไหวพริบ 10 วินาที! (+20)', type: 'bonus', card: c, pts: 20, penalty: 0 }));
+
+      if (mode === 'r1') addR1(8);
+      else if (mode === 'r2') addR2(6);
+      else if (mode === 'r3') addR3(6);
+      else if (mode === 'r4') addR4(6);
+      else {
+        addR1(4); addR2(3); addR3(3); addR4(4);
+      }
+
+      state.teamGame = {
+        queue,
+        index: 0,
+        activeTeamIdx: 0,
+        selectedTeamIdx: state.teamConfig.turnMode === 'auto' ? 0 : null,
+        timer: 10,
+        timerRunning: false,
+        answered: false,
+        revealed: false,
+        lastMsg: ''
+      };
+      state.screen = 'teamPlay';
+      render();
+    }
+
+    function buildReasonOptions(card) {
+      const distractors = shuffle(ALL_CARDS.filter(c => c.id !== card.id && c.reason !== card.reason)).slice(0, 3).map(c => c.reason);
+      const opts = shuffle([card.reason, ...distractors]);
+      return { list: opts, correctIndex: opts.indexOf(card.reason) };
+    }
+
+    function selectBuzzerTeam(idx) {
+      if (state.teamGame.answered) return;
+      SoundEngine.click();
+      state.teamGame.selectedTeamIdx = idx;
+      render();
+    }
+
+    function adjustTeamScore(idx, delta) {
+      SoundEngine.click();
+      state.teamConfig.teams[idx].score += delta;
+      render();
+    }
+
+    function toggleTeamTimer() {
+      if (state.teamGame.timerRunning) {
+        clearAllTimers();
+        state.teamGame.timerRunning = false;
+        render();
+      } else {
+        if (state.teamGame.timer <= 0) state.teamGame.timer = 10;
+        state.teamGame.timerRunning = true;
+        render();
+        const id = setInterval(() => {
+          state.teamGame.timer -= 1;
+          if (state.teamGame.timer > 0) {
+            SoundEngine.tick(state.teamGame.timer <= 3);
+          } else {
+            SoundEngine.bell();
+            clearAllTimers();
+            state.teamGame.timerRunning = false;
+          }
+          render();
+        }, 1000);
+        activeTimers.push(id);
+      }
+    }
+
+    function resetTeamTimer() {
+      clearAllTimers();
+      SoundEngine.click();
+      state.teamGame.timer = 10;
+      state.teamGame.timerRunning = false;
+      render();
+    }
+
+    function submitTeamAnswer(choice) {
+      const tg = state.teamGame;
+      if (tg.answered) return;
+      if (tg.selectedTeamIdx === null) {
+        SoundEngine.wrong();
+        tg.lastMsg = '⚠️ กรุณาคลิกเลือกทีมที่ยกมือ/กดกระดิ่งด้านบนก่อนตอบ!';
+        render();
+        return;
+      }
+
+      clearAllTimers();
+      tg.timerRunning = false;
+      const item = tg.queue[tg.index];
+      const team = state.teamConfig.teams[tg.selectedTeamIdx];
+      let isCorrect = false;
+
+      if (item.type === 'classify' || item.type === 'bonus') isCorrect = (choice === item.card.category);
+      else if (item.type === 'reason') isCorrect = (choice === item.options.correctIndex);
+      else if (item.type === 'impact') isCorrect = (choice === item.impact.correctIndex);
+
+      tg.answered = true;
+      tg.revealed = true;
+
+      if (isCorrect) {
+        SoundEngine.correct();
+        team.score += item.pts;
+        tg.lastMsg = `✅ ${team.icon} ${team.name} ตอบถูกต้อง! รับ +${item.pts} คะแนน`;
+      } else {
+        SoundEngine.wrong();
+        team.score += item.penalty;
+        tg.lastMsg = `❌ ${team.icon} ${team.name} ยังไม่ถูก ${item.penalty < 0 ? `(${item.penalty} คะแนน)` : '(0 คะแนน)'}`;
+      }
+      render();
+    }
+
+    function revealTeamAnswer() {
+      SoundEngine.click();
+      state.teamGame.revealed = true;
+      render();
+    }
+
+    function nextTeamQuestion() {
+      clearAllTimers();
+      SoundEngine.click();
+      const tg = state.teamGame;
+      if (tg.index + 1 >= tg.queue.length) {
+        goScreen('teamResult');
+        return;
+      }
+      tg.index += 1;
+      tg.activeTeamIdx = (tg.activeTeamIdx + 1) % state.teamConfig.count;
+      tg.selectedTeamIdx = state.teamConfig.turnMode === 'auto' ? tg.activeTeamIdx : null;
+      tg.timer = 10;
+      tg.timerRunning = false;
+      tg.answered = false;
+      tg.revealed = false;
+      tg.lastMsg = '';
+      render();
+    }
+
+    /*************************************************************************
+     * 8. MODE 3: REASON LAB MINI-GAME
+     *************************************************************************/
+    function startReasonLab(count = 10, modeFilter = 'mixed') {
+      clearAllTimers();
+      SoundEngine.click();
+      const cards = shuffle(ALL_CARDS).slice(0, count);
+      const queue = cards.map((card, i) => {
+        const subType = modeFilter === 'mixed' ? (i % 2 === 0 ? 'typeA' : 'typeB') : modeFilter;
+        return { card, subType, options: buildReasonOptions(card) };
+      });
+      state.reasonGame = {
+        totalCount: count,
+        modeFilter,
+        queue,
+        index: 0,
+        score: 0,
+        correctCount: 0,
+        selectedP1: null,
+        selectedP2: null,
+        selectedReasonIdx: null,
+        answered: false,
+        lastCorrect: false
+      };
+      state.screen = 'reasonPlay';
+      render();
+    }
+
+    function selectReasonChoiceA(idx) {
+      const rg = state.reasonGame;
+      if (rg.answered) return;
+      const item = rg.queue[rg.index];
+      rg.selectedReasonIdx = idx;
+      rg.answered = true;
+      rg.lastCorrect = (idx === item.options.correctIndex);
+      if (rg.lastCorrect) {
+        SoundEngine.correct();
+        rg.score += 10;
+        rg.correctCount += 1;
+      } else {
+        SoundEngine.wrong();
+      }
+      render();
+    }
+
+    function setReasonPartyEffect(party, sym) {
+      if (state.reasonGame.answered) return;
+      SoundEngine.click();
+      if (party === 1) state.reasonGame.selectedP1 = sym;
+      else state.reasonGame.selectedP2 = sym;
+      render();
+    }
+
+    function submitReasonTypeB() {
+      const rg = state.reasonGame;
+      if (rg.answered || !rg.selectedP1 || !rg.selectedP2) return;
+      const card = rg.queue[rg.index].card;
+      rg.answered = true;
+      // Check exact match or symmetric match for same-sign categories (+/+ or -/-)
+      const exact = (rg.selectedP1 === card.e1 && rg.selectedP2 === card.e2);
+      rg.lastCorrect = exact;
+      if (rg.lastCorrect) {
+        SoundEngine.correct();
+        rg.score += 15;
+        rg.correctCount += 1;
+      } else {
+        SoundEngine.wrong();
+      }
+      render();
+    }
+
+    function nextReasonQuestion() {
+      SoundEngine.click();
+      const rg = state.reasonGame;
+      if (rg.index + 1 >= rg.queue.length) {
+        SoundEngine.stageClear();
+        state.screen = 'reasonResult';
+        render();
+        return;
+      }
+      rg.index += 1;
+      rg.selectedP1 = null;
+      rg.selectedP2 = null;
+      rg.selectedReasonIdx = null;
+      rg.answered = false;
+      rg.lastCorrect = false;
+      render();
+    }
+
+    /*************************************************************************
+     * 9. MODE 4: 3-MINUTE SPEED RUN
+     *************************************************************************/
+    function startSpeedRun() {
+      clearAllTimers();
+      SoundEngine.click();
+      state.speedGame = {
+        timeLeft: 180,
+        deck: shuffle(ALL_CARDS),
+        deckIdx: 0,
+        score: 0,
+        correct: 0,
+        wrong: 0,
+        combo: 0,
+        maxCombo: 0,
+        wrongFeedback: null
+      };
+      state.screen = 'speedPlay';
+      render();
+
+      const id = setInterval(() => {
+        state.speedGame.timeLeft -= 1;
+        if (state.speedGame.timeLeft <= 10 && state.speedGame.timeLeft > 0) {
+          SoundEngine.tick(true);
+        }
+        if (state.speedGame.timeLeft <= 0) {
+          SoundEngine.bell();
+          finishSpeedRun();
+        } else {
+          // Update timer DOM smoothly without full re-render if needed, or full render
+          updateSpeedTimerUI();
+        }
+      }, 1000);
+      activeTimers.push(id);
+    }
+
+    function updateSpeedTimerUI() {
+      const t = state.speedGame.timeLeft;
+      const mins = String(Math.floor(t / 60)).padStart(2, '0');
+      const secs = String(t % 60).padStart(2, '0');
+      const el = document.getElementById('speed-timer-text');
+      const bar = document.getElementById('speed-timer-bar');
+      if (el) {
+        el.textContent = `${mins}:${secs}`;
+        if (t <= 30) el.classList.add('text-rose-400', 'animate-pulse');
+      }
+      if (bar) {
+        bar.style.width = `${(t / 180) * 100}%`;
+        if (t <= 30) {
+          bar.classList.remove('from-emerald-400', 'to-amber-400');
+          bar.classList.add('from-rose-500', 'to-red-600');
+        }
+      }
+    }
+
+    function getSpeedMultiplier(combo) {
+      if (combo >= 10) return 3;
+      if (combo >= 5) return 2;
+      if (combo >= 3) return 1.5;
+      return 1;
+    }
+
+    function submitSpeedAnswer(catId) {
+      const sg = state.speedGame;
+      if (state.screen !== 'speedPlay' || sg.timeLeft <= 0 || sg.wrongFeedback) return;
+      const card = sg.deck[sg.deckIdx];
+      if (catId === card.category) {
+        sg.combo += 1;
+        if (sg.combo > sg.maxCombo) sg.maxCombo = sg.combo;
+        const mult = getSpeedMultiplier(sg.combo);
+        sg.score += Math.round(100 * mult);
+        sg.correct += 1;
+        if (sg.combo >= 3) SoundEngine.combo(sg.combo);
+        else SoundEngine.correct();
+        advanceSpeedCard();
+      } else {
+        SoundEngine.wrong();
+        sg.combo = 0;
+        sg.wrong += 1;
+        sg.wrongFeedback = card;
+        render();
+      }
+    }
+
+    function skipSpeedWrongFeedback() {
+      if (!state.speedGame.wrongFeedback) return;
+      state.speedGame.wrongFeedback = null;
+      advanceSpeedCard();
+    }
+
+    function advanceSpeedCard() {
+      const sg = state.speedGame;
+      sg.deckIdx += 1;
+      if (sg.deckIdx >= sg.deck.length) {
+        sg.deck = shuffle(ALL_CARDS);
+        sg.deckIdx = 0;
+      }
+      render();
+    }
+
+    function finishSpeedRun() {
+      clearAllTimers();
+      if (state.speedGame.score > state.speedHighScore) {
+        state.speedHighScore = state.speedGame.score;
+        saveProgress();
+      }
+      state.screen = 'speedResult';
+      SoundEngine.stageClear();
+      render();
+    }
+
+    // Keyboard Shortcuts 1-5 for Speed Run (and Space/Enter to skip wrong feedback)
+    window.addEventListener('keydown', (e) => {
+      if (state.screen !== 'speedPlay') return;
+      if (state.speedGame.wrongFeedback) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          skipSpeedWrongFeedback();
+        }
+        return;
+      }
+      const keyMap = { '1': 'mutualism', '2': 'commensalism', '3': 'parasitism', '4': 'predation', '5': 'competition' };
+      if (keyMap[e.key]) {
+        submitSpeedAnswer(keyMap[e.key]);
+      }
+    });
+
+    /*************************************************************************
+     * 10. SCREEN RENDERERS
+     *************************************************************************/
+    function renderTitleScreen() {
+      const muted = SoundEngine.isMuted();
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-emerald-800 via-teal-800 to-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+          <div class="absolute -top-24 -left-24 w-80 h-80 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl pointer-events-none"></div>
+
+          <!-- Top Bar -->
+          <div class="w-full max-w-5xl flex items-center justify-between mb-4 z-10">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-emerald-100 text-xs sm:text-sm font-semibold backdrop-blur-md">
+              <span>🌿</span> วิทยาศาสตร์ ป.ปลาย - ม.ต้น • 30 บัตรภาพ
+            </div>
+            <button onclick="toggleSound()" class="px-3.5 py-1.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-semibold backdrop-blur-md border border-white/20 text-sm flex items-center gap-1.5">
+              <span>${muted ? '🔇' : '🔊'}</span>
+              <span class="hidden sm:inline">${muted ? 'ปิดเสียง' : 'เปิดเสียง'}</span>
+            </button>
+          </div>
+
+          <!-- Hero Header -->
+          <div class="z-10 max-w-4xl w-full text-center flex flex-col items-center mb-6">
+            <div class="animate-float mb-1">${getExplorerSVG('w-24 h-24 sm:w-28 sm:h-28')}</div>
+            <h1 class="text-4xl sm:text-5xl font-black text-white tracking-tight drop-shadow-lg">Eco-Quest</h1>
+            <h2 class="text-lg sm:text-2xl font-bold text-amber-300 drop-shadow mt-1">ผจญภัยพิทักษ์ระบบนิเวศ • ฉบับครบทุกโหมด</h2>
+          </div>
+
+          <!-- 4 Main Game Modes Grid -->
+          <div class="z-10 w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-5">
+            <!-- Mode 1: Adventure -->
+            <button onclick="goScreen('map')" class="btn-3d text-left p-5 rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-2 border-emerald-300/60 flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">🗺️</div>
+              <div>
+                <div class="text-xs font-bold text-emerald-100 uppercase tracking-wider">โหมดเนื้อเรื่อง</div>
+                <div class="text-xl font-extrabold leading-tight">ผจญภัย 5 ดินแดน + บอส</div>
+                <div class="text-xs text-emerald-50/90 mt-1">ลุยด่านเก็บ 3 ดาว ปลดล็อกบัตรภาพ และปราบบอส</div>
+              </div>
+            </button>
+
+            <!-- Mode 2: Classroom Team -->
+            <button onclick="goScreen('teamSetup')" class="btn-3d text-left p-5 rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 text-white border-2 border-amber-300/60 flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">👥</div>
+              <div>
+                <div class="text-xs font-bold text-amber-100 uppercase tracking-wider">หน้าชั้นเรียน / โปรเจกเตอร์</div>
+                <div class="text-xl font-extrabold leading-tight">แข่งเป็นทีม 2–6 กลุ่ม</div>
+                <div class="text-xs text-amber-50/90 mt-1">ครบ 4 รอบตามคู่มือ พร้อมจับเวลา 10 วิ & โหมดชิงธง</div>
+              </div>
+            </button>
+
+            <!-- Mode 3: Reason Lab -->
+            <button onclick="goScreen('reasonSetup')" class="btn-3d text-left p-5 rounded-3xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white border-2 border-sky-300/60 flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">🧠</div>
+              <div>
+                <div class="text-xs font-bold text-sky-100 uppercase tracking-wider">มินิเกมคิดวิเคราะห์</div>
+                <div class="text-xl font-extrabold leading-tight">ด่านอธิบายเหตุผล</div>
+                <div class="text-xs text-sky-50/90 mt-1">จับคู่เหตุผลที่แท้จริง & ประกอบสมการ (+ / 0 / -)</div>
+              </div>
+            </button>
+
+            <!-- Mode 4: 3-Min Speed Run -->
+            <button onclick="goScreen('speedSetup')" class="btn-3d text-left p-5 rounded-3xl bg-gradient-to-br from-rose-500 to-purple-600 text-white border-2 border-rose-300/60 flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">⚡</div>
+              <div>
+                <div class="text-xs font-bold text-rose-100 uppercase tracking-wider">ท้าทายความเร็ว • High Score: ${state.speedHighScore}</div>
+                <div class="text-xl font-extrabold leading-tight">Speed Run 3 นาที</div>
+                <div class="text-xs text-rose-50/90 mt-1">จำแนกไว คอมโบไฟลุก x3 รองรับปุ่มลัด 1–5</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Knowledge Hub Buttons -->
+          <div class="z-10 w-full max-w-4xl grid grid-cols-2 gap-3">
+            <button onclick="showEcoGuideModal()" class="btn-3d py-3.5 px-4 rounded-2xl bg-white/95 hover:bg-white text-emerald-900 font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+              <span>📖</span> คู่มือนักนิเวศ (5 หมวด + เกร็ดจำ)
+            </button>
+            <button onclick="showEcoDexModal('all')" class="btn-3d py-3.5 px-4 rounded-2xl bg-emerald-900/80 hover:bg-emerald-900 text-amber-300 border border-emerald-400/40 font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+              <span>📚</span> สมุดสะสม Eco-Dex (${state.unlockedCards.length}/30)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- MODE 1 RENDERERS (MAP, BATTLE, VICTORY) --- */
+    function renderMapScreen() {
+      const muted = SoundEngine.isMuted();
+      const totalStars = Object.values(state.stageStars).reduce((a, b) => a + b, 0);
+      const nodesHtml = STAGES.map(stage => {
+        const isUnlocked = stage.id <= state.unlockedStage;
+        const stars = state.stageStars[stage.id] || 0;
+        const isCurrent = stage.id === state.unlockedStage;
+        const starsDisplay = [1, 2, 3].map(i => `<span class="text-xs ${i <= stars ? 'text-amber-400' : 'text-slate-400/50'}">★</span>`).join('');
+        return `
+          <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style="left:${stage.mapPos.x}%; top:${stage.mapPos.y}%;">
+            ${isCurrent ? `<div class="animate-bounce-soft -mb-2 pointer-events-none">${getExplorerSVG('w-12 h-12 sm:w-14 sm:h-14')}</div>` : ''}
+            <button onclick="${isUnlocked ? `startStage(${stage.id})` : ''}"
+              class="btn-3d w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center text-2xl sm:text-3xl border-4 ${
+                !isUnlocked ? 'bg-slate-600 border-slate-400 opacity-75 cursor-not-allowed grayscale'
+                : stage.isBoss ? 'bg-gradient-to-br from-purple-600 to-rose-600 border-amber-300 animate-pulse-glow'
+                : 'bg-gradient-to-br from-emerald-400 to-teal-600 border-white'
+              }">${isUnlocked ? stage.icon : '🔒'}</button>
+            <div class="mt-1.5 px-2.5 py-1 rounded-xl bg-slate-900/85 text-white text-center shadow-lg border border-white/15 min-w-[100px]">
+              <div class="text-[11px] sm:text-xs font-bold leading-tight">${stage.shortName}</div>
+              <div class="flex justify-center gap-0.5 mt-0.5">${starsDisplay}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-sky-900 via-emerald-900 to-slate-950 flex flex-col">
+          <header class="w-full px-4 py-3 bg-slate-900/60 backdrop-blur-md border-b border-white/10 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+            <div class="flex items-center gap-2">
+              <button onclick="goScreen('title')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold">🏠 หน้าหลัก</button>
+              <span class="text-white font-bold text-sm sm:text-base hidden sm:inline">🗺️ โหมดผจญภัย 5 ดินแดน</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold">⭐ ${totalStars}/18</div>
+              <div class="px-3 py-1 rounded-xl bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold">🏆 ${state.totalScore}</div>
+              <button onclick="showEcoGuideModal()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-white text-xs sm:text-sm font-semibold">📖 คู่มือ</button>
+              <button onclick="showEcoDexModal('all')" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-white text-xs sm:text-sm font-semibold">📚 ${state.unlockedCards.length}/30</button>
+              <button onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-white text-sm">${muted ? '🔇' : '🔊'}</button>
+            </div>
+          </header>
+          <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-6">
+            <div class="w-full max-w-4xl">
+              <div class="relative w-full h-[420px] sm:h-[480px] rounded-3xl overflow-hidden border-4 border-emerald-400/50 shadow-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-sky-800">
+                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <path d="M 16 74 Q 25 55 34 42 T 52 72 T 68 38 T 82 68 T 88 24" fill="none" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="2.2 1.8" stroke-linecap="round" opacity="0.85"/>
+                </svg>
+                ${nodesHtml}
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs text-emerald-200/80">
+                <span>💡 กดที่ไอคอนด่านเพื่อเริ่มผจญภัย</span>
+                <button onclick="showResetConfirmModal()" class="underline hover:text-white">รีเซ็ตความคืบหน้า</button>
+              </div>
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    function renderBattleScreen() {
+      const stage = STAGES.find(s => s.id === state.activeStageId);
+      const q = stage.questions[state.qIndex];
+      const heartsHtml = Array.from({ length: state.maxHp }, (_, i) => `<span class="text-lg ${i < state.hp ? '' : 'opacity-25 grayscale'}">❤️</span>`).join('');
+
+      const answersHtml = stage.isBoss
+        ? `<div class="grid grid-cols-1 gap-2.5">${q.options.map((opt, idx) => {
+            const elim = state.eliminatedChoices.includes(idx);
+            let cls = 'bg-white hover:bg-indigo-50 text-slate-800 border-2 border-indigo-200';
+            if (state.answered) cls = idx === q.correctIndex ? 'bg-emerald-500 text-white border-emerald-300' : 'bg-slate-200 text-slate-500 opacity-70';
+            return `<button onclick="submitAdventureAnswer(${idx})" ${state.answered || elim ? 'disabled' : ''} class="btn-3d w-full text-left px-4 py-3 rounded-2xl font-semibold text-sm sm:text-base flex items-center gap-3 ${cls} ${elim ? 'line-through opacity-30' : ''}"><span class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-xs shrink-0">${idx + 1}</span><span>${opt}</span></button>`;
+          }).join('')}</div>`
+        : `<div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">${CATEGORY_LIST.map(cat => {
+            const elim = state.eliminatedChoices.includes(cat.id);
+            const extra = state.answered ? (cat.id === q.category ? 'ring-4 ring-amber-300 scale-[1.02]' : 'opacity-45') : '';
+            return `<button onclick="submitAdventureAnswer('${cat.id}')" ${state.answered || elim ? 'disabled' : ''} class="btn-3d ${cat.bg} text-white rounded-2xl p-3 flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center ${extra} ${elim ? 'opacity-20 grayscale' : ''}"><div class="flex sm:flex-col items-center gap-2 sm:gap-1"><span class="text-2xl sm:text-3xl">${cat.emoji}</span><span class="font-bold text-sm leading-tight">${cat.name}</span></div><span class="text-[11px] px-2 py-0.5 rounded-full bg-black/20 font-bold">${cat.symbol}</span></button>`;
+          }).join('')}</div>`;
+
+      const feedbackHtml = (state.answered && state.lastResult) ? `
+        <div class="animate-fade-in mt-4 p-4 rounded-2xl border-2 ${state.lastResult.correct ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-400'}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="font-extrabold text-base sm:text-lg ${state.lastResult.correct ? 'text-emerald-800' : 'text-rose-800'}">
+              ${state.lastResult.correct ? `✅ ตอบถูกต้อง (+${state.lastResult.pointsDelta} คะแนน)` : `❌ ยังไม่ถูก (-2 คะแนน) • เฉลย: ${state.lastResult.correctLabel}`}
+            </span>
+            ${state.lastResult.unlockedNewCard ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">✨ ปลดล็อกบัตรลง Eco-Dex!</span>` : ''}
+          </div>
+          <p class="text-sm text-slate-700 mb-3">💡 <strong>เหตุผล:</strong> ${state.lastResult.reason}</p>
+          <div class="flex justify-end"><button onclick="nextAdventureQuestion()" class="btn-3d px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold">ไปต่อ ➡️</button></div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b ${getStageThemeClasses(stage.theme)} flex flex-col">
+          <header class="w-full px-4 py-2.5 bg-slate-900/50 backdrop-blur-md text-white flex flex-wrap items-center justify-between gap-2 border-b border-white/15">
+            <div class="flex items-center gap-2">
+              <button onclick="goScreen('map')" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs sm:text-sm font-semibold">⬅️ แผนที่</button>
+              <div class="text-xs sm:text-sm font-bold">${stage.icon} ${stage.shortName} (${state.qIndex + 1}/${stage.questions.length})</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="bg-black/25 px-2.5 py-1 rounded-xl">${heartsHtml}</div>
+              <div class="px-3 py-1 rounded-xl bg-black/25 text-amber-300 text-xs sm:text-sm font-bold">🏆 ${state.totalScore}</div>
+            </div>
+          </header>
+          <main class="flex-1 w-full max-w-4xl mx-auto p-3 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="relative w-full rounded-3xl bg-black/20 border-2 border-white/25 p-4 sm:p-6 min-h-[185px] flex items-center justify-between">
+              <div id="hero-sprite" class="z-10 flex flex-col items-center">${getExplorerSVG('w-24 h-24 sm:w-28 sm:h-28')}<span class="mt-1 px-2.5 py-0.5 rounded-full bg-slate-900/70 text-white text-[11px] font-bold">นักสำรวจ</span></div>
+              <div id="battle-fx" class="relative z-20 flex-1 flex items-center justify-center h-20 pointer-events-none"></div>
+              <div id="target-sprite" class="z-10 flex flex-col items-center">
+                ${stage.isBoss ? `
+                  <div class="w-28 mb-1"><div class="w-full h-2.5 bg-slate-900/70 rounded-full overflow-hidden border border-white/30"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-400" style="width:${(state.bossHp/state.bossMaxHp)*100}%"></div></div></div>
+                  ${getBossSVG('w-24 h-24 sm:w-28 sm:h-28 animate-float')}
+                ` : `<div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white/95 border-4 border-amber-300 shadow-xl flex flex-col items-center justify-center animate-float"><div class="text-4xl sm:text-5xl">${q.emoji}</div><span class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full mt-1">#${q.id}</span></div>`}
+              </div>
+            </div>
+            <div class="glass-panel rounded-3xl p-4 sm:p-6 shadow-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${stage.isBoss ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'}">${stage.isBoss ? '⚔️ วิเคราะห์ผลกระทบ (+20)' : '🔍 จำแนกความสัมพันธ์'}</span>
+                <div class="flex gap-2">
+                  <button onclick="useHint()" ${state.hintsLeft <= 0 || state.answered ? 'disabled' : ''} class="btn-3d px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold">🔎 ตัดช้อยส์ (${state.hintsLeft})</button>
+                  <button onclick="showEcoGuideModal()" class="btn-3d px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-bold">📖 คู่มือ</button>
+                </div>
+              </div>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800 mb-4">${stage.isBoss ? q.title : `"${q.title}" เป็นความสัมพันธ์แบบใด?`}</h2>
+              ${answersHtml}
+              ${feedbackHtml}
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    function renderVictoryScreen() {
+      const totalStars = Object.values(state.stageStars).reduce((a, b) => a + b, 0);
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-amber-400 via-emerald-600 to-teal-900 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center shadow-2xl border-4 border-amber-300 animate-fade-in">
+            <div class="text-6xl mb-2 animate-bounce-soft">👑</div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-emerald-900 mb-1">พิทักษ์ระบบนิเวศสำเร็จ!</h1>
+            <p class="text-sm text-slate-500 mb-4">ได้รับตำแหน่ง <strong>"นักนิเวศวิทยามือโปร"</strong></p>
+            <div class="grid grid-cols-3 gap-2.5 mb-6">
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">คะแนน</div><div class="text-xl font-extrabold text-emerald-600">${state.totalScore}</div></div>
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">ดาว</div><div class="text-xl font-extrabold text-amber-500">⭐ ${totalStars}/18</div></div>
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">บัตรภาพ</div><div class="text-xl font-extrabold text-sky-600">${state.unlockedCards.length}/30</div></div>
+            </div>
+            <div class="flex gap-2.5">
+              <button onclick="goScreen('map')" class="btn-3d flex-1 py-3 rounded-2xl bg-emerald-500 text-white font-bold">🗺️ แผนที่</button>
+              <button onclick="goScreen('title')" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">🏠 หน้าหลัก</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- MODE 2 RENDERERS: CLASSROOM TEAM MODE --- */
+    function renderTeamSetupScreen() {
+      const cfg = state.teamConfig;
+      const countBtns = [2, 3, 4, 5, 6].map(n => `
+        <button onclick="setTeamCount(${n})" class="btn-3d px-4 py-2.5 rounded-2xl font-extrabold text-lg ${cfg.count === n ? 'bg-amber-500 text-white ring-4 ring-amber-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${n} ทีม</button>
+      `).join('');
+
+      const teamInputs = cfg.teams.slice(0, cfg.count).map((t, i) => `
+        <div class="p-3 rounded-2xl bg-gradient-to-r ${t.color} text-white flex items-center gap-3 shadow">
+          <span class="text-3xl bg-white/20 w-12 h-12 rounded-xl flex items-center justify-center shrink-0">${t.icon}</span>
+          <input type="text" value="${t.name}" oninput="updateTeamName(${i}, this.value)"
+            class="w-full px-3 py-1.5 rounded-xl bg-white/95 text-slate-800 font-bold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white" />
+        </div>
+      `).join('');
+
+      const roundModes = [
+        { id: 'full', label: '🏆 ครบชุดทั้ง 4 รอบต่อเนื่อง', desc: 'รอบ 1 -> รอบ 2 -> รอบ 3 -> โบนัส 10 วิ' },
+        { id: 'r1', label: '1️⃣ รอบที่ 1: จำแนกความสัมพันธ์', desc: 'ตอบถูก +5 คะแนน / ผิด -2 คะแนน' },
+        { id: 'r2', label: '2️⃣ รอบที่ 2: อธิบายเหตุผล', desc: 'เพราะเหตุใดจึงจัดอยู่ในหมวดนี้ (+10)' },
+        { id: 'r3', label: '3️⃣ รอบที่ 3: วิเคราะห์ผลกระทบ', desc: 'ถ้าสิ่งมีชีวิตนี้หายไปจะเกิดอะไร (+10)' },
+        { id: 'r4', label: '🔔 รอบโบนัส: ชิงไหวพริบ 10 วิ!', desc: 'สุ่มบัตรจับเวลา 10 วินาที (+20)' }
+      ].map(m => `
+        <button onclick="setTeamRoundMode('${m.id}')" class="text-left p-3 rounded-2xl border-2 transition ${cfg.roundMode === m.id ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+          <div class="font-bold text-sm sm:text-base text-slate-800">${m.label}</div>
+          <div class="text-xs text-slate-500">${m.desc}</div>
+        </button>
+      `).join('');
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-amber-600 via-orange-700 to-slate-900 p-4 sm:p-6 flex flex-col items-center">
+          <div class="w-full max-w-4xl">
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="goScreen('title')" class="px-4 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm">⬅️ กลับหน้าหลัก</button>
+              <span class="text-white font-extrabold text-lg sm:text-xl">👥 ตั้งค่าโหมดแข่งเป็นทีมหน้าชั้นเรียน</span>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6">
+              <div>
+                <h3 class="font-extrabold text-slate-800 text-lg mb-2.5">1. เลือกจำนวนทีม (2–6 กลุ่ม)</h3>
+                <div class="flex flex-wrap gap-2.5">${countBtns}</div>
+              </div>
+
+              <div>
+                <h3 class="font-extrabold text-slate-800 text-lg mb-2.5">2. ตั้งชื่อทีม</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${teamInputs}</div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <h3 class="font-extrabold text-slate-800 text-lg mb-2.5">3. เลือกรอบการแข่งขัน</h3>
+                  <div class="grid grid-cols-1 gap-2">${roundModes}</div>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-slate-800 text-lg mb-2.5">4. รูปแบบการเลือกทีมตอบ</h3>
+                  <div class="grid grid-cols-1 gap-2.5">
+                    <button onclick="setTeamTurnMode('buzzer')" class="text-left p-4 rounded-2xl border-2 ${cfg.turnMode === 'buzzer' ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200' : 'bg-white border-slate-200'}">
+                      <div class="font-bold text-base text-slate-800">🔔 โหมดชิงธง / ยกมือตอบ</div>
+                      <div class="text-xs text-slate-500 mt-0.5">ครูคลิกเลือกทีมที่กดกระดิ่งหรือยกมือเร็วที่สุดบนตารางคะแนนก่อนกดคำตอบ</div>
+                    </button>
+                    <button onclick="setTeamTurnMode('auto')" class="text-left p-4 rounded-2xl border-2 ${cfg.turnMode === 'auto' ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200' : 'bg-white border-slate-200'}">
+                      <div class="font-bold text-base text-slate-800">🔄 โหมดผลัดกันตอบทีละทีมอัตโนมัติ</div>
+                      <div class="text-xs text-slate-500 mt-0.5">ระบบจะวนคิวให้แต่ละทีมตอบสลับกันไปทีละข้อโดยอัตโนมัติ</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 text-center">
+                <button onclick="startTeamGame()" class="btn-3d px-10 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-xl w-full sm:w-auto">
+                  🚀 เริ่มการแข่งขันหน้าชั้นเรียน!
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeamPlayScreen() {
+      const cfg = state.teamConfig;
+      const tg = state.teamGame;
+      const item = tg.queue[tg.index];
+      const activeTeams = cfg.teams.slice(0, cfg.count);
+
+      // Scoreboard Bar (Clickable for Buzzer + Teacher +/- Bonus)
+      const scoreboardHtml = activeTeams.map((t, i) => {
+        const isSelected = tg.selectedTeamIdx === i;
+        return `
+          <div onclick="selectBuzzerTeam(${i})" class="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br ${t.color} text-white transition transform ${isSelected ? 'ring-4 ring-white scale-[1.03] shadow-xl' : 'opacity-85 hover:opacity-100'}">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-2xl">${t.icon}</span>
+                <span class="font-extrabold text-sm sm:text-base truncate">${t.name}</span>
+              </div>
+              <span class="text-xl sm:text-2xl font-black bg-black/25 px-2.5 py-0.5 rounded-xl">${t.score}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1.5 pt-1 border-t border-white/20 text-[11px]" onclick="event.stopPropagation()">
+              <span class="font-semibold">${isSelected ? '🎯 กำลังตอบ' : (cfg.turnMode === 'buzzer' ? 'คลิกเลือกทีม' : 'รอคิว')}</span>
+              <div class="flex gap-1">
+                <button onclick="adjustTeamScore(${i}, 5)" class="px-2 py-0.5 rounded bg-white/25 hover:bg-white/40 font-bold">+5</button>
+                <button onclick="adjustTeamScore(${i}, -2)" class="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 font-bold">-2</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Question & Choices Area
+      let qTitle = '', qEmoji = '', choicesHtml = '', revealText = '';
+      if (item.type === 'classify' || item.type === 'bonus') {
+        qEmoji = item.card.emoji;
+        qTitle = `"${item.card.title}" จัดอยู่ในความสัมพันธ์หมวดใด?`;
+        revealText = `เฉลย: ${CATEGORIES[item.card.category].name} (${CATEGORIES[item.card.category].symbol}) — ${item.card.reason}`;
+        choicesHtml = `<div class="grid grid-cols-1 sm:grid-cols-5 gap-3">${CATEGORY_LIST.map(c => `
+          <button onclick="submitTeamAnswer('${c.id}')" ${tg.answered ? 'disabled' : ''} class="btn-3d ${c.bg} text-white rounded-2xl p-4 flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center ${tg.revealed && c.id === item.card.category ? 'ring-4 ring-amber-300' : ''}">
+            <span class="text-3xl sm:text-4xl">${c.emoji}</span>
+            <span class="font-extrabold text-base sm:text-lg leading-tight">${c.name}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-black/20 font-bold">${c.symbol}</span>
+          </button>
+        `).join('')}</div>`;
+      } else if (item.type === 'reason') {
+        qEmoji = item.card.emoji;
+        qTitle = `"${item.card.title}" (${CATEGORIES[item.card.category].name}) — เพราะเหตุใดจึงจัดอยู่ในหมวดนี้?`;
+        revealText = `เหตุผลที่ถูกต้อง: ${item.card.reason}`;
+        choicesHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${item.options.list.map((opt, idx) => `
+          <button onclick="submitTeamAnswer(${idx})" ${tg.answered ? 'disabled' : ''} class="btn-3d text-left p-4 rounded-2xl font-bold text-base sm:text-lg border-2 ${tg.revealed && idx === item.options.correctIndex ? 'bg-emerald-500 text-white border-emerald-300' : 'bg-white hover:bg-sky-50 text-slate-800 border-slate-200'}">
+            <span class="inline-block w-7 h-7 rounded-full bg-sky-100 text-sky-800 text-center leading-7 mr-2 text-sm">${idx + 1}</span>${opt}
+          </button>
+        `).join('')}</div>`;
+      } else if (item.type === 'impact') {
+        qEmoji = item.impact.emoji;
+        qTitle = item.impact.title;
+        revealText = `เฉลย: ${item.impact.reason}`;
+        choicesHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${item.impact.options.map((opt, idx) => `
+          <button onclick="submitTeamAnswer(${idx})" ${tg.answered ? 'disabled' : ''} class="btn-3d text-left p-4 rounded-2xl font-bold text-base sm:text-lg border-2 ${tg.revealed && idx === item.impact.correctIndex ? 'bg-emerald-500 text-white border-emerald-300' : 'bg-white hover:bg-purple-50 text-slate-800 border-slate-200'}">
+            <span class="inline-block w-7 h-7 rounded-full bg-purple-100 text-purple-800 text-center leading-7 mr-2 text-sm">${idx + 1}</span>${opt}
+          </button>
+        `).join('')}</div>`;
+      }
+
+      return `
+        <div class="min-h-screen w-full bg-slate-900 flex flex-col p-3 sm:p-5 gap-4">
+          <!-- Top Control Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-4 py-2.5 rounded-2xl border border-slate-700 text-white">
+            <div class="flex items-center gap-2">
+              <button onclick="goScreen('teamSetup')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold">⬅️ ตั้งค่า</button>
+              <span class="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-extrabold text-sm sm:text-base">${item.roundTitle}</span>
+              <span class="text-slate-300 text-sm font-bold">ข้อ ${tg.index + 1}/${tg.queue.length}</span>
+            </div>
+
+            <!-- 10s Countdown Controls -->
+            <div class="flex items-center gap-2">
+              <div class="px-4 py-1 rounded-xl font-black text-xl sm:text-2xl ${tg.timer <= 3 ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-950 text-emerald-400'}">⏱️ ${tg.timer}s</div>
+              <button onclick="toggleTeamTimer()" class="btn-3d px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs sm:text-sm">${tg.timerRunning ? '⏸️ หยุด' : '▶️ จับเวลา 10 วิ'}</button>
+              <button onclick="resetTeamTimer()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold">🔄</button>
+              <button onclick="goScreen('teamResult')" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold">🏆 สรุปผล</button>
+            </div>
+          </div>
+
+          <!-- Scoreboard Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-${Math.min(cfg.count, 6)} gap-2.5">
+            ${scoreboardHtml}
+          </div>
+
+          <!-- Projector Question Card -->
+          <div class="flex-1 bg-white rounded-3xl p-5 sm:p-8 shadow-2xl flex flex-col justify-between gap-5">
+            <div class="text-center">
+              <div class="text-6xl sm:text-7xl mb-3">${qEmoji}</div>
+              <h2 class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">${qTitle}</h2>
+              ${tg.lastMsg ? `<div class="mt-3 inline-block px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 font-extrabold text-base sm:text-lg">${tg.lastMsg}</div>` : ''}
+            </div>
+
+            ${choicesHtml}
+
+            <!-- Teacher Footer Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+              <div class="flex-1 min-w-[220px]">
+                ${tg.revealed
+                  ? `<div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-bold text-sm sm:text-base">💡 ${revealText}</div>`
+                  : `<button onclick="revealTeamAnswer()" class="btn-3d px-5 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-sm sm:text-base">👁️ เฉลยพร้อมเหตุผล (สำหรับครู)</button>`}
+              </div>
+              <button onclick="nextTeamQuestion()" class="btn-3d px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg">
+                ${tg.index + 1 >= tg.queue.length ? '🏆 ดูผลสรุปแชมป์!' : 'ข้อถัดไป ➡️'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTeamResultScreen() {
+      const sorted = [...state.teamConfig.teams.slice(0, state.teamConfig.count)].sort((a, b) => b.score - a.score);
+      const winner = sorted[0];
+      const listHtml = sorted.map((t, i) => `
+        <div class="flex items-center justify-between p-4 rounded-2xl ${i === 0 ? 'bg-amber-100 border-2 border-amber-400' : 'bg-slate-50 border border-slate-200'}">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl font-black ${i === 0 ? 'text-amber-600' : 'text-slate-400'}">#${i + 1}</span>
+            <span class="text-3xl">${t.icon}</span>
+            <span class="font-extrabold text-lg text-slate-800">${t.name}</span>
+          </div>
+          <span class="text-2xl font-black text-emerald-600">${t.score} คะแนน</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-amber-500 via-emerald-700 to-slate-950 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full text-center shadow-2xl border-4 border-amber-300 animate-fade-in">
+            <div class="text-6xl mb-2 animate-bounce-soft">🏆</div>
+            <div class="text-sm font-bold text-amber-600 uppercase">แชมป์ประจำห้องเรียน • นักนิเวศวิทยามือโปร</div>
+            <h1 class="text-3xl sm:text-4xl font-black text-emerald-900 my-2">${winner.icon} ${winner.name}</h1>
+            <div class="space-y-2.5 my-6 text-left">${listHtml}</div>
+            <div class="flex gap-3">
+              <button onclick="goScreen('teamSetup')" class="btn-3d flex-1 py-3 rounded-2xl bg-amber-500 text-white font-extrabold">🔄 แข่งรอบใหม่</button>
+              <button onclick="goScreen('title')" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">🏠 หน้าหลัก</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- MODE 3 RENDERERS: REASON LAB MINI-GAME --- */
+    function renderReasonSetupScreen() {
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-sky-700 via-indigo-800 to-slate-950 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl border-4 border-sky-300">
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="goScreen('title')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">⬅️ หน้าหลัก</button>
+              <span class="text-3xl">🧠</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-indigo-900 mb-2">มินิเกมด่าน "อธิบายเหตุผล"</h1>
+            <p class="text-sm text-slate-600 mb-6">ฝึกคิดวิเคราะห์เจาะลึกเหตุผลความสัมพันธ์ของสิ่งมีชีวิตทั้ง 2 รูปแบบ: <strong>จับคู่เหตุผลที่แท้จริง</strong> และ <strong>ประกอบสมการผลลัพธ์ (+ / 0 / -)</strong></p>
+
+            <div class="space-y-3">
+              <button onclick="startReasonLab(10, 'mixed')" class="btn-3d w-full p-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-left flex items-center justify-between">
+                <div><div class="font-extrabold text-lg">🎯 โหมดผสมผสาน (10 ข้อ)</div><div class="text-xs text-sky-100">สลับทั้งจับคู่เหตุผล & ประกอบสมการ + / 0 / -</div></div>
+                <span class="text-2xl">➡️</span>
+              </button>
+              <button onclick="startReasonLab(10, 'typeB')" class="btn-3d w-full p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-left flex items-center justify-between">
+                <div><div class="font-extrabold text-lg">⚗️ เน้นประกอบสมการผลลัพธ์ (+ / 0 / -)</div><div class="text-xs text-emerald-100">วิเคราะห์ว่าฝ่ายที่ 1 และฝ่ายที่ 2 ได้หรือเสียประโยชน์ (10 ข้อ)</div></div>
+                <span class="text-2xl">➡️</span>
+              </button>
+              <button onclick="startReasonLab(30, 'mixed')" class="btn-3d w-full p-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-left flex items-center justify-between">
+                <div><div class="font-extrabold text-lg">🔥 มาราธอนครบทั้ง 30 บัตรภาพ!</div><div class="text-xs text-amber-100">ทดสอบความเข้าใจครบทุกใบในระบบนิเวศ</div></div>
+                <span class="text-2xl">➡️</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReasonPlayScreen() {
+      const rg = state.reasonGame;
+      const item = rg.queue[rg.index];
+      const card = item.card;
+      const cat = CATEGORIES[card.category];
+
+      let bodyHtml = '';
+      if (item.subType === 'typeA') {
+        bodyHtml = `
+          <div class="text-sm font-bold text-indigo-700 mb-3">รูปแบบ A: เลือกคำอธิบายเหตุผลที่ถูกต้องของภาพนี้</div>
+          <div class="grid grid-cols-1 gap-2.5">
+            ${item.options.list.map((opt, idx) => {
+              let cls = 'bg-white hover:bg-indigo-50 border-indigo-200 text-slate-800';
+              if (rg.answered) {
+                if (idx === item.options.correctIndex) cls = 'bg-emerald-500 text-white border-emerald-400';
+                else if (idx === rg.selectedReasonIdx) cls = 'bg-rose-500 text-white border-rose-400';
+                else cls = 'bg-slate-100 text-slate-400 border-slate-200';
+              }
+              return `<button onclick="selectReasonChoiceA(${idx})" ${rg.answered ? 'disabled' : ''} class="btn-3d w-full text-left p-4 rounded-2xl border-2 font-bold text-sm sm:text-base ${cls}">${opt}</button>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const symBtns = (party, selected) => [
+          { s: '+', label: '+ ได้ประโยชน์', c: 'bg-emerald-500' },
+          { s: '0', label: '0 ไม่ได้ไม่เสีย', c: 'bg-sky-500' },
+          { s: '-', label: '- เสียประโยชน์', c: 'bg-rose-500' }
+        ].map(b => `
+          <button onclick="setReasonPartyEffect(${party}, '${b.s}')" ${rg.answered ? 'disabled' : ''}
+            class="btn-3d flex-1 py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm ${selected === b.s ? `${b.c} text-white ring-4 ring-amber-300` : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+            ${b.label}
+          </button>
+        `).join('');
+
+        bodyHtml = `
+          <div class="text-sm font-bold text-emerald-700 mb-3">รูปแบบ B: ประกอบสมการผลลัพธ์ (+ / 0 / -) ของสิ่งมีชีวิตทั้ง 2 ฝ่าย</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200">
+              <div class="text-xs font-bold text-slate-500 mb-1">ฝ่ายที่ 1</div>
+              <div class="text-lg font-extrabold text-slate-800 mb-3">${card.p1}</div>
+              <div class="flex gap-2">${symBtns(1, rg.selectedP1)}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200">
+              <div class="text-xs font-bold text-slate-500 mb-1">ฝ่ายที่ 2</div>
+              <div class="text-lg font-extrabold text-slate-800 mb-3">${card.p2}</div>
+              <div class="flex gap-2">${symBtns(2, rg.selectedP2)}</div>
+            </div>
+          </div>
+          ${!rg.answered ? `<button onclick="submitReasonTypeB()" ${(!rg.selectedP1 || !rg.selectedP2) ? 'disabled' : ''} class="btn-3d w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base">ยืนยันสมการ [ ${rg.selectedP1 || '?'} / ${rg.selectedP2 || '?'} ]</button>` : ''}
+        `;
+      }
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-sky-800 via-indigo-900 to-slate-950 p-3 sm:p-5 flex flex-col items-center">
+          <div class="w-full max-w-3xl">
+            <div class="flex items-center justify-between text-white mb-4">
+              <button onclick="goScreen('reasonSetup')" class="px-3 py-1.5 rounded-xl bg-white/15 text-sm font-bold">⬅️ ออก</button>
+              <div class="font-bold text-sm sm:text-base">🧠 ข้อที่ ${rg.index + 1} / ${rg.queue.length}</div>
+              <div class="px-3 py-1 rounded-xl bg-amber-400/20 text-amber-300 font-bold text-sm">🏆 ${rg.score} คะแนน</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-2xl">
+              <div class="flex flex-col sm:flex-row items-center gap-4 pb-4 mb-4 border-b border-slate-200">
+                <div class="text-6xl bg-slate-100 w-24 h-24 rounded-3xl flex items-center justify-center shrink-0">${card.emoji}</div>
+                <div class="text-center sm:text-left">
+                  <span class="inline-block px-3 py-1 rounded-full text-xs font-bold border ${cat.badge} mb-1">${cat.emoji} ${cat.name}</span>
+                  <h2 class="text-xl sm:text-2xl font-black text-slate-800">${card.title}</h2>
+                </div>
+              </div>
+
+              ${bodyHtml}
+
+              ${rg.answered ? `
+                <div class="animate-fade-in mt-4 p-4 rounded-2xl border-2 ${rg.lastCorrect ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-400'}">
+                  <div class="font-extrabold text-lg ${rg.lastCorrect ? 'text-emerald-800' : 'text-rose-800'} mb-1">
+                    ${rg.lastCorrect ? '✅ ยอดเยี่ยม! วิเคราะห์ได้ถูกต้องแม่นยำ' : '❌ ยังไม่ตรงนะ มาดูคำตอบที่ถูกต้องกัน'}
+                  </div>
+                  <div class="text-sm font-bold text-slate-800 mb-1">สัญลักษณ์ทางวิทยาศาสตร์: <span class="px-2 py-0.5 rounded bg-white border">${card.p1} (${card.e1}) / ${card.p2} (${card.e2}) → [ ${cat.symbol} ]</span></div>
+                  <p class="text-sm text-slate-700 mb-3">💡 ${card.reason}</p>
+                  <div class="text-right"><button onclick="nextReasonQuestion()" class="btn-3d px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">ข้อถัดไป ➡️</button></div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReasonResultScreen() {
+      const rg = state.reasonGame;
+      const acc = Math.round((rg.correctCount / rg.queue.length) * 100);
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-indigo-700 to-slate-950 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-4 border-sky-300 animate-fade-in">
+            <div class="text-6xl mb-2">🧠✨</div>
+            <h1 class="text-2xl sm:text-3xl font-black text-indigo-900 mb-1">จบด่านอธิบายเหตุผล!</h1>
+            <div class="grid grid-cols-2 gap-3 my-5">
+              <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-xs text-indigo-600 font-bold">คะแนนรวม</div><div class="text-3xl font-black text-indigo-700">${rg.score}</div></div>
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-xs text-emerald-600 font-bold">ความแม่นยำ</div><div class="text-3xl font-black text-emerald-700">${acc}%</div></div>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">ตอบถูก ${rg.correctCount} จาก ${rg.queue.length} ข้อ</p>
+            <div class="flex gap-2.5">
+              <button onclick="goScreen('reasonSetup')" class="btn-3d flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-bold">🔄 เล่นอีกครั้ง</button>
+              <button onclick="goScreen('title')" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">🏠 หน้าหลัก</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- MODE 4 RENDERERS: 3-MINUTE SPEED RUN --- */
+    function renderSpeedSetupScreen() {
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-rose-700 via-purple-900 to-slate-950 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center shadow-2xl border-4 border-rose-300">
+            <div class="text-6xl mb-2">⚡⏱️</div>
+            <h1 class="text-3xl font-black text-rose-800 mb-2">Speed Run 3 นาที!</h1>
+            <p class="text-sm text-slate-600 mb-5">จำแนกบัตรภาพให้ได้มากที่สุดภายในเวลา <strong>03:00 (180 วินาที)</strong><br/>ตอบถูกติดกันเพื่อเปิดคอมโบไฟลุก x1.5 / x2 / x3!</p>
+
+            <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 mb-5 text-left text-xs sm:text-sm space-y-1.5 text-rose-900">
+              <div>🏆 <strong>สถิติสูงสุดของคุณ (High Score):</strong> <span class="text-lg font-black text-rose-600">${state.speedHighScore}</span> คะแนน</div>
+              <div>⌨️ <strong>คีย์ลัดคีย์บอร์ด:</strong> กดปุ่มตัวเลข <strong>1–5</strong> เพื่อตอบได้ทันที!</div>
+              <div>🔥 <strong>ระบบคอมโบ:</strong> ถูกติดกัน 3 ครั้ง (x1.5), 5 ครั้ง (x2), 10 ครั้ง (x3)</div>
+            </div>
+
+            <div class="flex gap-3">
+              <button onclick="startSpeedRun()" class="btn-3d flex-1 py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-purple-600 text-white font-extrabold text-xl">🚀 เริ่มจับเวลา 03:00!</button>
+              <button onclick="goScreen('title')" class="btn-3d px-5 py-4 rounded-2xl bg-slate-200 text-slate-700 font-bold">กลับ</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpeedPlayScreen() {
+      const sg = state.speedGame;
+      const card = sg.deck[sg.deckIdx];
+      const mult = getSpeedMultiplier(sg.combo);
+      const mins = String(Math.floor(sg.timeLeft / 60)).padStart(2, '0');
+      const secs = String(sg.timeLeft % 60).padStart(2, '0');
+      const urgent = sg.timeLeft <= 30;
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-slate-900 via-purple-950 to-slate-950 p-3 sm:p-5 flex flex-col items-center justify-between">
+          <!-- Top Speed HUD -->
+          <div class="w-full max-w-4xl">
+            <div class="flex items-center justify-between gap-2 mb-2 text-white">
+              <button onclick="goScreen('speedSetup')" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs sm:text-sm font-bold">⏹️ หยุด</button>
+              <div id="speed-timer-text" class="text-3xl sm:text-4xl font-black tracking-wider ${urgent ? 'text-rose-400 animate-pulse' : 'text-amber-300'}">${mins}:${secs}</div>
+              <div class="text-right">
+                <div class="text-xs text-slate-300">คะแนน</div>
+                <div class="text-xl sm:text-2xl font-black text-emerald-400">${sg.score}</div>
+              </div>
+            </div>
+            <!-- Timer Progress Bar -->
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-white/15">
+              <div id="speed-timer-bar" class="h-full bg-gradient-to-r ${urgent ? 'from-rose-500 to-red-600' : 'from-emerald-400 to-amber-400'} transition-all duration-1000" style="width: ${(sg.timeLeft / 180) * 100}%"></div>
+            </div>
+          </div>
+
+          <!-- Center Card -->
+          <div class="w-full max-w-3xl my-4">
+            <!-- Combo Indicator -->
+            <div class="h-10 flex items-center justify-center mb-2">
+              ${sg.combo >= 2 ? `<div class="animate-fire px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-sm sm:text-base shadow-lg">🔥 COMBO x${sg.combo} (คูณคะแนน x${mult})</div>` : ''}
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 text-center shadow-2xl border-4 ${sg.wrongFeedback ? 'border-rose-500' : 'border-purple-400'}">
+              ${sg.wrongFeedback ? `
+                <div class="animate-fade-in py-2">
+                  <div class="text-4xl mb-2">❌ คอมโบรีเซ็ต!</div>
+                  <div class="text-xl font-extrabold text-slate-800 mb-1">${sg.wrongFeedback.emoji} ${sg.wrongFeedback.title}</div>
+                  <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-sm mb-2">เฉลย: ${CATEGORIES[sg.wrongFeedback.category].name} (${CATEGORIES[sg.wrongFeedback.category].symbol})</div>
+                  <p class="text-sm text-slate-600 mb-4">${sg.wrongFeedback.reason}</p>
+                  <button onclick="skipSpeedWrongFeedback()" class="btn-3d px-8 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-base">ลุยข้อต่อไปทันที! (Space / Enter)</button>
+                </div>
+              ` : `
+                <div class="text-7xl sm:text-8xl mb-4">${card.emoji}</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-800 leading-snug">${card.title}</h2>
+              `}
+            </div>
+          </div>
+
+          <!-- 5 Fast Category Buttons with 1-5 Shortcuts -->
+          <div class="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            ${CATEGORY_LIST.map(c => `
+              <button onclick="submitSpeedAnswer('${c.id}')" ${sg.wrongFeedback ? 'disabled' : ''}
+                class="btn-3d ${c.bg} text-white rounded-2xl p-3.5 sm:p-4 flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 relative">
+                <span class="hidden sm:flex absolute top-2 left-2 w-6 h-6 rounded-lg bg-black/25 text-xs font-black items-center justify-center">${c.keyNum}</span>
+                <span class="text-3xl">${c.emoji}</span>
+                <span class="font-extrabold text-sm sm:text-base leading-tight text-center">${c.name}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-black/20 font-bold">${c.symbol}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpeedResultScreen() {
+      const sg = state.speedGame;
+      const total = sg.correct + sg.wrong;
+      const acc = total > 0 ? Math.round((sg.correct / total) * 100) : 0;
+      let rank = '🌱 นักสำรวจฝึกหัด';
+      if (sg.score >= 3000) rank = '👑 ปรมาจารย์นิเวศวิทยาความเร็วแสง';
+      else if (sg.score >= 1800) rank = '🔥 นักนิเวศวิทยามือโปร';
+      else if (sg.score >= 800) rank = '🛡️ ผู้พิทักษ์ธรรมชาติ';
+
+      return `
+        <div class="min-h-screen w-full bg-gradient-to-b from-purple-800 via-rose-800 to-slate-950 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-4 border-amber-300 animate-fade-in">
+            <div class="text-5xl mb-2">⚡🏆</div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-800">หมดเวลา 3 นาที!</h1>
+            <div class="my-3 px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 font-extrabold text-base">${rank}</div>
+
+            <div class="grid grid-cols-2 gap-2.5 my-5">
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">คะแนนรวม</div><div class="text-2xl font-black text-rose-600">${sg.score}</div></div>
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">สถิติสูงสุด</div><div class="text-2xl font-black text-amber-500">${state.speedHighScore}</div></div>
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">ตอบถูก / ความแม่นยำ</div><div class="text-lg font-extrabold text-emerald-600">${sg.correct} ข้อ (${acc}%)</div></div>
+              <div class="p-3 rounded-2xl bg-slate-50 border"><div class="text-xs text-slate-500">คอมโบสูงสุด</div><div class="text-lg font-extrabold text-purple-600">🔥 x${sg.maxCombo}</div></div>
+            </div>
+
+            <div class="flex gap-2.5">
+              <button onclick="startSpeedRun()" class="btn-3d flex-1 py-3 rounded-2xl bg-rose-500 text-white font-extrabold">🔄 ท้าทายอีกครั้ง</button>
+              <button onclick="goScreen('title')" class="btn-3d flex-1 py-3 rounded-2xl bg-slate-200 text-slate-700 font-bold">🏠 หน้าหลัก</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 11. MAIN RENDER LOOP
+     *************************************************************************/
+    function render() {
+      const app = document.getElementById('app');
+      const screens = {
+        title: renderTitleScreen,
+        map: renderMapScreen,
+        battle: renderBattleScreen,
+        victory: renderVictoryScreen,
+        teamSetup: renderTeamSetupScreen,
+        teamPlay: renderTeamPlayScreen,
+        teamResult: renderTeamResultScreen,
+        reasonSetup: renderReasonSetupScreen,
+        reasonPlay: renderReasonPlayScreen,
+        reasonResult: renderReasonResultScreen,
+        speedSetup: renderSpeedSetupScreen,
+        speedPlay: renderSpeedPlayScreen,
+        speedResult: renderSpeedResultScreen
+      };
+      app.innerHTML = (screens[state.screen] || renderTitleScreen)();
+    }
+
+    window.onload = function () {
+      loadProgress();
+      render();
+    };
+  </script>
+</body>
+</html>
